@@ -1,5 +1,11 @@
 import { expect, open, test } from "nsh/test";
-import { connection, screen } from "./src/store";
+import {
+  connection,
+  loadingSession,
+  resumeSession,
+  screen,
+  sessionId,
+} from "./src/store";
 
 test("shows the connecting screen until the core answers", () => {
   connection.set("idle");
@@ -12,6 +18,14 @@ test("shows the connecting screen until the core answers", () => {
   expect(screen()).toBe("connect");
   connection.set("error");
   expect(screen()).toBe("connect");
+});
+
+test("marks a session as loading while it resumes", () => {
+  sessionId.set(null);
+  loadingSession.set(false);
+  resumeSession(42);
+  expect(loadingSession()).toBe(true);
+  loadingSession.set(false);
 });
 
 test("shows the connection screen when no core is reachable", async () => {

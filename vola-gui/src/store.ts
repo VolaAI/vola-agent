@@ -79,6 +79,8 @@ export const summary = signal<SummaryRow | null>(null);
 export const turn = signal<TurnState | null>(null);
 export const draft = signal("");
 export const commandLog = signal<string[]>([]);
+/** A session's history is on its way: the transcript shows a spinner. */
+export const loadingSession = signal(false);
 
 // ---------- inspector ----------
 
@@ -167,6 +169,7 @@ export function disconnect() {
       // already gone
     }
   }
+  loadingSession.set(false);
   connection.set("closed");
 }
 
@@ -207,6 +210,7 @@ export function connect(endpoint?: string) {
   ws.onclose = () => {
     if (socket !== ws) return;
     socket = null;
+    loadingSession.set(false);
     connection.set("closed");
   };
 }
@@ -269,6 +273,7 @@ function handle(raw: string) {
           .map(toUiMessage)
           .filter((item): item is UiMessage => item !== null),
       );
+      loadingSession.set(false);
       break;
     }
     case "session": {
@@ -451,6 +456,7 @@ function handle(raw: string) {
       finishTurn(message.data);
       break;
     case "error":
+      loadingSession.set(false);
       if (turn()?.running) {
         turn.set(null);
         messages.update((list) =>
@@ -468,6 +474,7 @@ function handle(raw: string) {
       }
       break;
     case "request_error":
+      loadingSession.set(false);
       showToast(message.data.message);
       break;
     case "pong":
@@ -654,6 +661,7 @@ export function newSession() {
 export function resumeSession(id: number) {
   if (id === sessionId()) return;
   turn.set(null);
+  loadingSession.set(true);
   send({ type: "resume", session_id: id });
 }
 

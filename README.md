@@ -53,10 +53,11 @@ nothing answers it falls back to the connection screen, where **Connect** retrie
 inspector's **Settings → Stop core** stops a server the GUI started.
 
 The GUI supports chat with live tool cards and token/context progress, cancel/stop,
-sessions (new, resume, rename, pin to top, delete with a confirmation dialog, history), model
-switching and listing, model-provider errors, compaction, the skill library, long-term memory,
-the tool list, and the same slash commands as the TUI (`/help`, `/model`, `/session`, `/skill`,
-`/script`, `/memory`, `/history`, `/reload`). Tab completes commands and subcommands.
+sessions (new, resume with a loading spinner, rename, pin to top, delete with a confirmation
+dialog, history; each session's "⋯" menu and right-click context menu offer the same actions),
+model switching and listing, model-provider errors, compaction, the skill library, long-term
+memory, the tool list, and the same slash commands as the TUI (`/help`, `/model`, `/session`,
+`/skill`, `/script`, `/memory`, `/history`, `/reload`). Tab completes commands and subcommands.
 
 ### WebSocket protocol
 

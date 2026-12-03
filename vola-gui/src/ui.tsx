@@ -1,10 +1,11 @@
 // The GUI: a native TSX front end for the vola agent core.
 
-import { Text, View, Scroll, effect, signal, untracked, type InputRef, type ScrollRef } from "nsh";
+import { Text, View, Scroll, createMotion, effect, signal, token, untracked, type InputRef, type ScrollRef } from "nsh";
 import { Dialog, Input, Menu, MenuItem, MenuSeparator } from "nsh/base";
+import { Menu as DesktopMenu, type MenuItem as DesktopMenuItem } from "nsh/desktop";
 import { CoreServer } from "vola-gui-native";
 
-import type { TurnProgress } from "./protocol";
+import type { SessionRow, TurnProgress } from "./protocol";
 import {
   activeTitle,
   addNote,
@@ -31,6 +32,7 @@ import {
   inspector,
   lastError,
   loadModels,
+  loadingSession,
   messages,
   model,
   modelDraft,
@@ -96,18 +98,7 @@ export function App() {
 function ConnectingScreen() {
   return (
     <View class="flex-1 items-center justify-center gap-4">
-      <View
-        class="rounded-full border-2 border-primary"
-        style={{
-          width: 36,
-          height: 36,
-          borderTopColor: "transparent",
-          animationName: "spin",
-          animationDuration: 800,
-          animationTimingFunction: "linear",
-          animationIterationCount: "infinite",
-        }}
-      />
+      <Spinner size={36} />
       <View class="flex-col items-center gap-1">
         <Text class="text-sm font-medium">Connecting…</Text>
         <Text class="text-xs text-muted-foreground">{url()}</Text>
@@ -213,55 +204,7 @@ function Sidebar() {
         style={{ minHeight: 0 }}
       >
         <Each of={sessions()} key={(session) => session.id}>
-          {(session) => (
-            <View
-              class="rounded-md px-2 py-2 flex-row items-center gap-2"
-              classList={{ "bg-sidebar-accent": sessionId() === session().id }}
-            >
-              <View
-                class="flex-1 flex-col"
-                onPress={() => resumeSession(session().id)}
-              >
-                <Text class="text-sm truncate">
-                  {session().pinned ? "📌 " : ""}
-                  {session().title || "Untitled"}
-                </Text>
-                <Text class="text-xs text-muted-foreground">
-                  {session().msg_count} msg · {formatTime(session().updated_at)}
-                </Text>
-              </View>
-              <Menu
-                trigger={
-                  <View class="px-1">
-                    <Text class="text-xs text-muted-foreground">⋯</Text>
-                  </View>
-                }
-                popupClass="rounded-md border border-border bg-card p-1 shadow-lg"
-              >
-                <MenuItem
-                  onSelect={() => openRename(session().id, session().title)}
-                  class="rounded px-3 py-1.5"
-                >
-                  <Text class="text-sm">Rename</Text>
-                </MenuItem>
-                <MenuItem
-                  onSelect={() => pinSession(session().id, !session().pinned)}
-                  class="rounded px-3 py-1.5"
-                >
-                  <Text class="text-sm">
-                    {session().pinned ? "Unpin" : "Pin to top"}
-                  </Text>
-                </MenuItem>
-                <MenuSeparator class="my-1 h-px bg-border" />
-                <MenuItem
-                  onSelect={() => deleteSession(session().id)}
-                  class="rounded px-3 py-1.5"
-                >
-                  <Text class="text-sm text-red-500">Delete</Text>
-                </MenuItem>
-              </Menu>
-            </View>
-          )}
+          {(session) => <SessionItem session={session} />}
         </Each>
         <If when={sessions().length === 0}>
           <Text class="text-xs text-muted-foreground px-2 py-1">
@@ -276,6 +219,89 @@ function Sidebar() {
         <SidebarButton label="Tools" tab="tools" />
         <SidebarButton label="Settings" tab="settings" />
       </View>
+    </View>
+  );
+}
+
+function SessionItem(props: { session: () => SessionRow }) {
+  const session = props.session;
+  // Rows fade and rise in as the list loads, instead of snapping into place.
+  const motion = createMotion({ enter: "fadeInUp" });
+  const menuItems = (): DesktopMenuItem[] => [
+    { label: "Rename", onSelect: () => openRename(session().id, session().title) },
+    {
+      label: session().pinned ? "Unpin" : "Pin to top",
+      onSelect: () => pinSession(session().id, !session().pinned),
+    },
+    { type: "separator" },
+    {
+      label: "Delete",
+      destructive: true,
+      onSelect: () => deleteSession(session().id),
+    },
+  ];
+  return (
+    <View
+      class="rounded-md px-2 py-2 flex-row items-center gap-2"
+      classList={{ "bg-sidebar-accent": sessionId() === session().id }}
+      style={{
+        ...motion.style,
+        transitionProperty: "background-color",
+        transitionDuration: 150,
+        transitionTimingFunction: "ease",
+      }}
+      hoverStyle={{ backgroundColor: token("sidebar-accent") }}
+      activeStyle={{ opacity: 0.85 }}
+      onContextMenu={(event) => {
+        void DesktopMenu.popup(menuItems(), event.pagePosition);
+      }}
+    >
+      <View class="flex-1 flex-col" onPress={() => resumeSession(session().id)}>
+        <Text class="text-sm truncate">
+          {session().pinned ? "📌 " : ""}
+          {session().title || "Untitled"}
+        </Text>
+        <Text class="text-xs text-muted-foreground">
+          {session().msg_count} msg · {formatTime(session().updated_at)}
+        </Text>
+      </View>
+      <Menu
+        trigger={
+          <View class="px-1">
+            <Text class="text-xs text-muted-foreground">⋯</Text>
+          </View>
+        }
+        popupClass="rounded-md border border-border bg-card p-1 shadow-lg"
+        popupStyle={{
+          transitionProperty: "opacity, transform",
+          transitionDuration: 150,
+          transitionTimingFunction: "ease",
+        }}
+        popupStartingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
+        popupEndingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
+      >
+        <MenuItem
+          onSelect={() => openRename(session().id, session().title)}
+          class="rounded px-3 py-1.5"
+        >
+          <Text class="text-sm">Rename</Text>
+        </MenuItem>
+        <MenuItem
+          onSelect={() => pinSession(session().id, !session().pinned)}
+          class="rounded px-3 py-1.5"
+        >
+          <Text class="text-sm">
+            {session().pinned ? "Unpin" : "Pin to top"}
+          </Text>
+        </MenuItem>
+        <MenuSeparator class="my-1 h-px bg-border" />
+        <MenuItem
+          onSelect={() => deleteSession(session().id)}
+          class="rounded px-3 py-1.5"
+        >
+          <Text class="text-sm text-red-500">Delete</Text>
+        </MenuItem>
+      </Menu>
     </View>
   );
 }
@@ -370,38 +396,47 @@ function Transcript() {
       contentClass="flex-col gap-3 px-6 py-5"
       style={{ minHeight: 0 }}
     >
-      <If when={summary() !== null}>
-        <View class="rounded-lg border border-border bg-muted px-4 py-3 gap-1">
-          <Text class="text-xs font-medium text-muted-foreground">
-            History compacted into a summary through message #
-            {summary()?.upto_message_id}
-          </Text>
-          <Text class="text-xs text-muted-foreground">
-            {preview(summary()?.text ?? "", 500)}
-          </Text>
+      <If when={loadingSession()}>
+        <View class="flex-col items-center justify-center gap-3 py-16">
+          <Spinner />
+          <Text class="text-xs text-muted-foreground">Loading session…</Text>
         </View>
       </If>
 
-      <If when={messages().length === 0 && commandLog().length === 0 && turn() === null}>
-        <EmptyState />
-      </If>
-
-      <Each of={messages()} key={(message) => message.key}>
-        {(message) => <MessageRow message={message()} />}
-      </Each>
-
-      <Each of={commandLog()} key="index">
-        {(entry) => (
-          <View class="rounded-lg border border-border bg-muted px-4 py-3">
-            <Text class="text-xs font-mono text-muted-foreground">
-              {entry()}
+      <If when={!loadingSession()}>
+        <If when={summary() !== null}>
+          <View class="rounded-lg border border-border bg-muted px-4 py-3 gap-1">
+            <Text class="text-xs font-medium text-muted-foreground">
+              History compacted into a summary through message #
+              {summary()?.upto_message_id}
+            </Text>
+            <Text class="text-xs text-muted-foreground">
+              {preview(summary()?.text ?? "", 500)}
             </Text>
           </View>
-        )}
-      </Each>
+        </If>
 
-      <If when={turn() !== null}>
-        <LiveTurn />
+        <If when={messages().length === 0 && commandLog().length === 0 && turn() === null}>
+          <EmptyState />
+        </If>
+
+        <Each of={messages()} key={(message) => message.key}>
+          {(message) => <MessageRow message={message()} />}
+        </Each>
+
+        <Each of={commandLog()} key="index">
+          {(entry) => (
+            <View class="rounded-lg border border-border bg-muted px-4 py-3">
+              <Text class="text-xs font-mono text-muted-foreground">
+                {entry()}
+              </Text>
+            </View>
+          )}
+        </Each>
+
+        <If when={turn() !== null}>
+          <LiveTurn />
+        </If>
       </If>
     </Scroll>
   );
@@ -860,6 +895,24 @@ function SettingsPanel() {
 }
 
 // ---------- primitives ----------
+
+function Spinner(props: { size?: number }) {
+  const size = props.size ?? 28;
+  return (
+    <View
+      class="rounded-full border-2 border-primary"
+      style={{
+        width: size,
+        height: size,
+        borderTopColor: "transparent",
+        animationName: "spin",
+        animationDuration: 800,
+        animationTimingFunction: "linear",
+        animationIterationCount: "infinite",
+      }}
+    />
+  );
+}
 
 function PressButton(props: {
   label: string;

@@ -35,7 +35,9 @@ nsh.json                     app metadata, theme, the path dependency on ext/
 
 - Chat with streamed turn progress: rounds, context size, prompt/output tokens.
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
-- Sessions: new, resume, message history and compaction summaries.
+- Sessions: new, resume (with a spinner while the history loads), message history and
+  compaction summaries. Rename, pin and delete from each session's "⋯" menu or its
+  right-click context menu; rows fade in and highlight smoothly.
 - Model switching and model listing, with provider errors reported inline.
 - Inspector: skill library (with the full skill text), long-term memory (add/pin/delete),
   tools, and settings (paths, provider, stats).
