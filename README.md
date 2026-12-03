@@ -47,8 +47,10 @@ nsh package vola-gui --target windows
 
 Start the core first, either from a terminal (`vola-agent serve`) or with the GUI's
 **Start core** button (it runs the built `vola-agent` from `target/release` or
-`target/debug`, or `VOLA_AGENT_BIN`). **Connect** opens `ws://127.0.0.1:8765`; the inspector's
-**Settings → Stop core** stops a server the GUI started.
+`target/debug`, or `VOLA_AGENT_BIN`). On startup the GUI reaches `ws://127.0.0.1:8765` by
+itself and goes straight to the chat when it connects, showing a spinner while it tries; if
+nothing answers it falls back to the connection screen, where **Connect** retries and the
+inspector's **Settings → Stop core** stops a server the GUI started.
 
 The GUI supports chat with live tool cards and token/context progress, cancel/stop,
 sessions (new, resume, rename, pin to top, delete with a confirmation dialog, history), model

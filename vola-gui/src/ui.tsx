@@ -1,6 +1,6 @@
 // The GUI: a native TSX front end for the vola agent core.
 
-import { Text, View, Scroll, effect, signal, type InputRef, type ScrollRef } from "nsh";
+import { Text, View, Scroll, effect, signal, untracked, type InputRef, type ScrollRef } from "nsh";
 import { Dialog, Input, Menu, MenuItem, MenuSeparator } from "nsh/base";
 import { CoreServer } from "vola-gui-native";
 
@@ -9,6 +9,7 @@ import {
   activeTitle,
   addNote,
   agentError,
+  bootstrap,
   busy,
   cancelTurn,
   closeRename,
@@ -18,7 +19,6 @@ import {
   compressHistory,
   config,
   connect,
-  connection,
   contextPercent,
   coreStatus,
   ctxChars,
@@ -48,6 +48,7 @@ import {
   renameDraft,
   renameTarget,
   resumeSession,
+  screen,
   selectedSkill,
   sendChat,
   serverVersion,
@@ -71,9 +72,47 @@ import {
 const core = new CoreServer();
 
 export function App() {
+  effect(() => {
+    // Reach the default core once, so a running server skips the dialog.
+    untracked(() => bootstrap());
+  });
   return (
     <View class="flex-1 bg-background text-foreground">
-      {connection() === "open" ? <Shell /> : <ConnectScreen />}
+      <If when={screen() === "main"}>
+        <Shell />
+      </If>
+      <If when={screen() === "connecting"}>
+        <ConnectingScreen />
+      </If>
+      <If when={screen() === "connect"}>
+        <ConnectScreen />
+      </If>
+    </View>
+  );
+}
+
+// ---------- connecting screen ----------
+
+function ConnectingScreen() {
+  return (
+    <View class="flex-1 items-center justify-center gap-4">
+      <View
+        class="rounded-full border-2 border-primary"
+        style={{
+          width: 36,
+          height: 36,
+          borderTopColor: "transparent",
+          animationName: "spin",
+          animationDuration: 800,
+          animationTimingFunction: "linear",
+          animationIterationCount: "infinite",
+        }}
+      />
+      <View class="flex-col items-center gap-1">
+        <Text class="text-sm font-medium">Connecting…</Text>
+        <Text class="text-xs text-muted-foreground">{url()}</Text>
+      </View>
+      <PressButton label="Cancel" onPress={disconnect} />
     </View>
   );
 }
@@ -111,11 +150,7 @@ function ConnectScreen() {
           />
         </View>
         <View class="flex-row gap-2">
-          <PressButton
-            label={connection() === "connecting" ? "Connecting…" : "Connect"}
-            primary
-            onPress={() => connect()}
-          />
+          <PressButton label="Connect" primary onPress={() => connect()} />
           <PressButton label="Start core" onPress={startCore} />
         </View>
         <If when={coreStatus().length > 0}>

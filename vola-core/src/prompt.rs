@@ -80,7 +80,7 @@ pub fn build(
         std::env::consts::OS,
         std::env::consts::ARCH,
         match cfg.shell {
-            crate::config::ShellKind::Bash => "bash (git-bash)",
+            crate::config::ShellKind::Bash => "bash",
             crate::config::ShellKind::Cmd => "cmd.exe",
             crate::config::ShellKind::PowerShell => "powershell",
         }

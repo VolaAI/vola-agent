@@ -4,14 +4,16 @@ The native desktop front end for `vola-core`, written in TSX and rendered by
 [Native Shell (nsh)](https://nsh.dev/) — Win32 on Windows, AppKit on macOS, GTK 4 on Linux,
 and the other nsh targets.
 
-It talks to the agent engine over WebSocket. Start the core, then connect:
+It talks to the agent engine over WebSocket. Start the core, then launch the app:
 
 ```sh
 vola-agent serve                      # ws://127.0.0.1:8765
 nsh run vola-gui                      # this machine's native host
 ```
 
-The **Start core** button on the connection screen launches the built `vola-agent serve`
+On startup the app reaches `ws://127.0.0.1:8765` by itself: when the core answers it goes
+straight to the chat (a spinner shows while it tries), and when nothing answers it shows the
+connection screen. The **Start core** button there launches the built `vola-agent serve`
 through the app's Rust extension (it looks for `target/release`, then `target/debug`, then
 `VOLA_AGENT_BIN`, then `vola-agent` on `PATH`). That default is for development inside this
 repository; for a packaged app, set `VOLA_AGENT_BIN` to the installed binary, or run

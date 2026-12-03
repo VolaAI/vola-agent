@@ -110,6 +110,15 @@ export const activeTitle = computed(() => {
   return row && row.title ? row.title : "Untitled session";
 });
 
+/** What the app shows: the connecting screen while it reaches the core, the
+ * shell once connected, and the connection dialog when it cannot. */
+export const screen = computed<"connecting" | "main" | "connect">(() => {
+  const state = connection();
+  if (state === "open") return "main";
+  if (state === "idle" || state === "connecting") return "connecting";
+  return "connect";
+});
+
 export const filteredSkills = computed(() => {
   const query = skillQuery().trim().toLowerCase();
   if (!query) return skills();
@@ -193,12 +202,23 @@ export function connect(endpoint?: string) {
     lastError.set(
       "cannot reach " + url() + " — is `vola-agent serve` running?",
     );
+    connection.set("error");
   };
   ws.onclose = () => {
     if (socket !== ws) return;
     socket = null;
     connection.set("closed");
   };
+}
+
+let bootstrapped = false;
+
+/** Reaches the default core once, when the app starts, so a running server
+ * goes straight to the shell instead of showing the connection dialog. */
+export function bootstrap() {
+  if (bootstrapped) return;
+  bootstrapped = true;
+  connect();
 }
 
 // ---------- incoming ----------
