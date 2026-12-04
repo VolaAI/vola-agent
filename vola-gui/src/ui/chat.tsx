@@ -1,0 +1,352 @@
+// The chat area: header, transcript and composer.
+
+import {
+  Scroll,
+  Text,
+  View,
+  effect,
+  signal,
+  token,
+  type ScrollRef,
+} from "nsh";
+import { Input, Menu, MenuItem } from "nsh/base";
+
+import type { TurnProgress } from "../protocol";
+import {
+  activeTitle,
+  agentError,
+  busy,
+  cancelTurn,
+  commandLog,
+  compact,
+  completeDraft,
+  compressHistory,
+  contextPercent,
+  draft,
+  loadingSession,
+  messages,
+  model,
+  numCtx,
+  preview,
+  refresh,
+  sendChat,
+  summary,
+  toast,
+  turn,
+  type ToolActivity,
+  type UiMessage,
+} from "../store";
+import { PressButton, Spinner } from "./primitives";
+
+export function Header() {
+  return (
+    <View class="flex-row items-center gap-3 border-b border-border px-5 py-3">
+      <View class="flex-1 flex-col" style={{ minWidth: 0 }}>
+        <Text class="text-sm font-semibold truncate">{activeTitle()}</Text>
+        <Text class="text-xs text-muted-foreground">
+          {model()} · {compact(numCtx())} ctx
+        </Text>
+      </View>
+      <View class="flex-col gap-1" style={{ width: 160 }}>
+        <View class="flex-row justify-between">
+          <Text class="text-xs text-muted-foreground">context</Text>
+          <Text class="text-xs text-muted-foreground">{contextPercent()}%</Text>
+        </View>
+        <View class="rounded-full bg-secondary" style={{ height: 4 }}>
+          <View
+            class="rounded-full bg-primary"
+            style={{ height: 4, width: `${contextPercent()}%` }}
+          />
+        </View>
+      </View>
+      <Menu
+        trigger={
+          <View
+            class="rounded-md px-2 py-1"
+            accessibilityLabel="More"
+            hoverStyle={{ backgroundColor: token("secondary") }}
+            activeStyle={{ opacity: 0.85 }}
+          >
+            <Text class="text-base text-muted-foreground">⋯</Text>
+          </View>
+        }
+        popupClass="rounded-md border border-border bg-card p-1 shadow-lg"
+        popupStyle={{
+          transitionProperty: "opacity, transform",
+          transitionDuration: 150,
+          transitionTimingFunction: "ease",
+        }}
+        popupStartingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
+        popupEndingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
+      >
+        <MenuItem onSelect={compressHistory} class="rounded px-3 py-1.5">
+          <Text class="text-sm">Compress</Text>
+        </MenuItem>
+        <MenuItem onSelect={refresh} class="rounded px-3 py-1.5">
+          <Text class="text-sm">Refresh</Text>
+        </MenuItem>
+      </Menu>
+    </View>
+  );
+}
+
+export function Transcript() {
+  const scrollRef = signal<ScrollRef | null>(null);
+  effect(() => {
+    // Re-run when the transcript or the live turn grows.
+    messages().length;
+    turn()?.tools.length;
+    turn()?.notices.length;
+    const ref = scrollRef();
+    if (ref) ref.scrollToEnd({ animated: true });
+  });
+
+  return (
+    <Scroll
+      ref={(node) => scrollRef.set(node)}
+      class="flex-1"
+      contentClass="flex-col gap-3 px-6 py-5"
+      style={{ minHeight: 0 }}
+    >
+      <If when={loadingSession()}>
+        <View class="flex-col items-center justify-center gap-3 py-16">
+          <Spinner />
+          <Text class="text-xs text-muted-foreground">Loading session…</Text>
+        </View>
+      </If>
+
+      <If when={!loadingSession()}>
+        <If when={summary() !== null}>
+          <View class="rounded-lg border border-border bg-muted px-4 py-3 gap-1">
+            <Text class="text-xs font-medium text-muted-foreground">
+              History compacted into a summary through message #
+              {summary()?.upto_message_id}
+            </Text>
+            <Text class="text-xs text-muted-foreground">
+              {preview(summary()?.text ?? "", 500)}
+            </Text>
+          </View>
+        </If>
+
+        <If when={messages().length === 0 && commandLog().length === 0 && turn() === null}>
+          <EmptyState />
+        </If>
+
+        <Each of={messages()} key={(message) => message.key}>
+          {(message) => <MessageRow message={message()} />}
+        </Each>
+
+        <Each of={commandLog()} key="index">
+          {(entry) => (
+            <View class="rounded-lg border border-border bg-muted px-4 py-3">
+              <Text class="text-xs font-mono text-muted-foreground">
+                {entry()}
+              </Text>
+            </View>
+          )}
+        </Each>
+
+        <If when={turn() !== null}>
+          <LiveTurn />
+        </If>
+      </If>
+    </Scroll>
+  );
+}
+
+function EmptyState() {
+  const suggestions = [
+    "List the files in this project",
+    "Summarize what this repository does",
+    "Run the tests and fix any failures",
+    "Remember that I build with MSVC on Windows",
+  ];
+  return (
+    <View class="flex-col gap-3 items-center py-10">
+      <Text class="text-lg font-semibold">What should we build?</Text>
+      <Text class="text-sm text-muted-foreground">
+        The agent can run commands, read and write files, and curate its own
+        skills.
+      </Text>
+      <View class="flex-col gap-2" style={{ width: 420 }}>
+        <Each of={suggestions} key="index">
+          {(suggestion) => (
+            <View
+              class="rounded-lg border border-border bg-card px-3 py-2"
+              onPress={() => draft.set(suggestion())}
+            >
+              <Text class="text-sm">{suggestion()}</Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+function MessageRow(props: { message: UiMessage }) {
+  const message = props.message;
+
+  if (message.role === "user") {
+    return (
+      <View
+        class="rounded-2xl bg-primary px-4 py-2.5"
+        style={{ alignSelf: "flex-end", maxWidth: "80%" }}
+      >
+        <Text class="text-sm text-primary-foreground">{message.content}</Text>
+      </View>
+    );
+  }
+
+  if (message.role === "assistant") {
+    return (
+      <View
+        class="flex-col gap-1"
+        style={{ alignSelf: "flex-start", maxWidth: "86%" }}
+      >
+        <View class="rounded-2xl border border-border bg-card px-4 py-3">
+          <Text class="text-sm" style={{ lineHeight: 21 }}>
+            {message.content}
+          </Text>
+        </View>
+        <If when={message.meta !== undefined}>
+          <Text class="text-xs text-muted-foreground">
+            {message.meta ?? ""}
+          </Text>
+        </If>
+      </View>
+    );
+  }
+
+  if (message.role === "tool") {
+    return (
+      <View class="rounded-lg border border-border bg-muted px-3 py-2 gap-1">
+        <View class="flex-row items-center gap-2">
+          <Text class="text-xs font-mono text-muted-foreground">
+            tool · {message.toolName ?? "?"}
+          </Text>
+          <If when={message.error === true}>
+            <Text class="text-xs text-red-500">failed</Text>
+          </If>
+        </View>
+        <If when={message.content.trim().length > 0}>
+          <Text class="text-xs font-mono text-muted-foreground">
+            {preview(message.content)}
+          </Text>
+        </If>
+      </View>
+    );
+  }
+
+  return (
+    <Text
+      class="text-xs text-muted-foreground text-center"
+      classList={{ "text-red-500": message.error === true }}
+    >
+      {message.content}
+    </Text>
+  );
+}
+
+function LiveTurn() {
+  const progress = (): TurnProgress | null => turn()?.progress ?? null;
+  return (
+    <View class="rounded-xl border border-border bg-card px-4 py-3 gap-2">
+      <View class="flex-row items-center gap-2">
+        <View
+          class="rounded-full bg-amber-500"
+          style={{ width: 8, height: 8 }}
+        />
+        <Text class="text-xs font-medium">
+          {progress()?.round ? "round " + progress()!.round : "thinking…"}
+        </Text>
+        <Text class="text-xs text-muted-foreground">
+          {progress()
+            ? compact(progress()!.ctx_chars) +
+              " ctx · " +
+              (progress()!.prompt_tokens ?? "est") +
+              " tok in · " +
+              compact(progress()!.total_completion_tokens) +
+              " out"
+            : ""}
+        </Text>
+      </View>
+      <Each of={turn()?.tools ?? []} key="index">
+        {(tool) => <ToolCard tool={tool()} />}
+      </Each>
+      <Each of={turn()?.notices ?? []} key="index">
+        {(notice) => <Text class="text-xs text-amber-600">{notice()}</Text>}
+      </Each>
+    </View>
+  );
+}
+
+function ToolCard(props: { tool: ToolActivity }) {
+  return (
+    <View class="rounded-lg border border-border px-3 py-2 gap-1">
+      <View class="flex-row items-center gap-2">
+        <Text class="text-xs font-mono">{props.tool.name}</Text>
+        <Text class="text-xs text-muted-foreground truncate">
+          {props.tool.args}
+        </Text>
+      </View>
+      <If when={props.tool.result !== null}>
+        <Text
+          class="text-xs font-mono"
+          classList={{
+            "text-red-500": props.tool.error,
+            "text-muted-foreground": !props.tool.error,
+          }}
+        >
+          {preview(props.tool.result ?? "")}
+        </Text>
+      </If>
+    </View>
+  );
+}
+
+export function Composer() {
+  return (
+    <View class="border-t border-border px-4 py-3 gap-2">
+      <If when={agentError() !== null}>
+        <Text class="text-xs text-red-500">{agentError() ?? ""}</Text>
+      </If>
+      <View class="flex-row items-end gap-2">
+        {/* The capture rule lives on the view around the input: a native
+            Input owns its own keys, so `captureKeys` on the input itself is
+            ignored and Tab would move the focus. On an ancestor it consumes
+            Tab before the default traversal, and `onKeyDown` bubbles up. */}
+        <View
+          class="flex-1"
+          style={{ minWidth: 0 }}
+          captureKeys={["tab"]}
+          onKeyDown={(event) => {
+            if (event.key === "Tab") completeDraft();
+          }}
+        >
+          <Input
+            multiline
+            value={draft()}
+            placeholder="Ask vola… or type /help  (Enter sends, Shift+Enter adds a line)"
+            submitBehavior="submit"
+            onChange={(event) => draft.set(event.value)}
+            onSubmit={() => sendChat()}
+            class="rounded-lg border border-border bg-card px-3 py-2 text-sm"
+            style={{ maxHeight: 180 }}
+          />
+        </View>
+        {busy() ? (
+          <PressButton label="Stop" danger onPress={cancelTurn} />
+        ) : (
+          <PressButton
+            label="Send"
+            primary
+            disabled={draft().trim().length === 0}
+            onPress={sendChat}
+          />
+        )}
+      </View>
+      <Text class="text-xs text-muted-foreground">{toast() ?? " "}</Text>
+    </View>
+  );
+}

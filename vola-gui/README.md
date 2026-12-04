@@ -26,7 +26,17 @@ repository; for a packaged app, set `VOLA_AGENT_BIN` to the installed binary, or
 App.tsx                      the entry (`mount` + `Window`)
 src/protocol.ts              wire types, mirroring vola-core/src/protocol.rs
 src/store.ts                 signals, the WebSocket client and actions
-src/ui.tsx                   screens: connect, chat, composer, settings modal
+src/ui/                      screens and components:
+  index.tsx                  the root `App` (title bar + screens)
+  title-bar.tsx              frameless title bar and window controls
+  screens.tsx                connecting and connection screens
+  shell.tsx                  the chat shell
+  sidebar.tsx                session list and settings gear
+  chat.tsx                   header, transcript and composer
+  settings.tsx               settings modal and its tabs
+  editors.tsx                skill and note editor dialogs
+  dialogs.tsx                rename-session dialog
+  primitives.tsx             spinner and button
 ext/vola-gui-native/         the app's Rust: `CoreServer` starts/stops `vola-agent serve`
 nsh.json                     app metadata, theme, the path dependency on ext/
 ```

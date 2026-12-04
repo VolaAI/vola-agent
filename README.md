@@ -220,7 +220,8 @@ vola-gui/                 native GUI (nsh project, not in the Cargo workspace)
   App.tsx                 mount point
   src/protocol.ts         wire types (mirrors protocol.rs)
   src/store.ts            signals, socket and actions
-  src/ui.tsx              screens and components
+  src/ui/                 screens and components (index, title-bar, screens, shell,
+                          sidebar, chat, settings, editors, dialogs, primitives)
   ext/vola-gui-native/    Rust extension: starts `vola-agent serve`
 agent/SYSTEM.md           system prompt
 agent/MEMORY.md           compaction prompt (formerly PROMPT_INIT.md)
