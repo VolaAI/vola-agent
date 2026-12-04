@@ -14,8 +14,17 @@ export type ClientMessage =
   | { type: "models" }
   | { type: "skills" }
   | { type: "skill"; name: string }
+  | {
+      type: "save_skill";
+      name: string;
+      description?: string;
+      tags?: string;
+      body?: string;
+    }
+  | { type: "delete_skill"; name: string }
   | { type: "notes"; query?: string; limit?: number }
   | { type: "add_note"; content: string; pinned?: boolean; key?: string }
+  | { type: "update_note"; id: number; content: string; pinned?: boolean }
   | { type: "delete_note"; id: number }
   | { type: "compress" }
   | { type: "tools" }
@@ -172,8 +181,11 @@ export type ServerMessage =
   | { type: "models"; data: { models: ModelInfo[] } }
   | { type: "skills"; data: { skills: SkillView[] } }
   | { type: "skill"; data: { skill: SkillView; body: string } }
+  | { type: "skill_saved"; data: { name: string; created: boolean } }
+  | { type: "skill_deleted"; data: { name: string; removed: boolean } }
   | { type: "notes"; data: { notes: NoteRow[] } }
   | { type: "note"; data: { id: number } }
+  | { type: "note_updated"; data: { id: number; updated: boolean } }
   | { type: "deleted"; data: { id: number; removed: boolean } }
   | { type: "compressed"; data: { compacted: boolean } }
   | { type: "tools"; data: { tools: ToolView[] } }

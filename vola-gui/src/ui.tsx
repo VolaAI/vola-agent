@@ -5,16 +5,18 @@ import { Dialog, Input, Menu, MenuItem, MenuSeparator } from "nsh/base";
 import { Menu as DesktopMenu, type MenuItem as DesktopMenuItem } from "nsh/desktop";
 import { CoreServer } from "vola-gui-native";
 
-import type { SessionRow, TurnProgress } from "./protocol";
+import type { NoteRow, SessionRow, TurnProgress } from "./protocol";
 import {
   activeTitle,
   addNote,
   agentError,
   bootstrap,
   busy,
+  cancelEditNote,
   cancelTurn,
   closeRename,
   closeSettings,
+  closeSkillEditor,
   commandLog,
   compact,
   completeDraft,
@@ -26,8 +28,10 @@ import {
   ctxChars,
   deleteNote,
   deleteSession,
+  deleteSkill,
   disconnect,
   draft,
+  editNote,
   filteredSkills,
   formatTime,
   lastError,
@@ -38,7 +42,9 @@ import {
   modelDraft,
   models,
   newSession,
+  newSkill,
   noteDraft,
+  noteEditing,
   notePinned,
   notes,
   numCtx,
@@ -51,9 +57,10 @@ import {
   renameDraft,
   renameTarget,
   resumeSession,
+  saveNoteEdit,
+  saveSkill,
   screen,
   selectSettingsTab,
-  selectedSkill,
   sendChat,
   serverVersion,
   sessionId,
@@ -61,6 +68,7 @@ import {
   setModel,
   settingsOpen,
   settingsTab,
+  skillDraft,
   skillQuery,
   stats,
   submitRename,
@@ -68,6 +76,8 @@ import {
   toast,
   tools,
   turn,
+  updateNoteDraft,
+  updateSkillDraft,
   url,
   type SettingsTab,
   type ToolActivity,
@@ -377,8 +387,33 @@ function Header() {
           />
         </View>
       </View>
-      <PressButton label="Compress" onPress={compressHistory} />
-      <PressButton label="Refresh" onPress={refresh} />
+      <Menu
+        trigger={
+          <View
+            class="rounded-md px-2 py-1"
+            accessibilityLabel="More"
+            hoverStyle={{ backgroundColor: token("secondary") }}
+            activeStyle={{ opacity: 0.85 }}
+          >
+            <Text class="text-base text-muted-foreground">⋯</Text>
+          </View>
+        }
+        popupClass="rounded-md border border-border bg-card p-1 shadow-lg"
+        popupStyle={{
+          transitionProperty: "opacity, transform",
+          transitionDuration: 150,
+          transitionTimingFunction: "ease",
+        }}
+        popupStartingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
+        popupEndingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
+      >
+        <MenuItem onSelect={compressHistory} class="rounded px-3 py-1.5">
+          <Text class="text-sm">Compress</Text>
+        </MenuItem>
+        <MenuItem onSelect={refresh} class="rounded px-3 py-1.5">
+          <Text class="text-sm">Refresh</Text>
+        </MenuItem>
+      </Menu>
     </View>
   );
 }
@@ -654,6 +689,7 @@ function SettingsDialog() {
   return (
     <Dialog
       open={settingsOpen()}
+      animation="fade"
       onOpenChange={(event) => {
         if (!event.open) closeSettings();
       }}
@@ -715,12 +751,15 @@ function tabLabel(): string {
 function SkillsPanel() {
   return (
     <View class="flex-1 flex-col gap-2" style={{ minHeight: 0 }}>
-      <Input
-        value={skillQuery()}
-        onChange={(event) => skillQuery.set(event.value)}
-        placeholder="filter skills"
-        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-      />
+      <View class="flex-row items-center gap-2">
+        <Input
+          value={skillQuery()}
+          onChange={(event) => skillQuery.set(event.value)}
+          placeholder="filter skills"
+          class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+        />
+        <PressButton label="New" primary onPress={newSkill} />
+      </View>
       <Scroll
         class="flex-1"
         contentClass="flex-col gap-1"
@@ -730,6 +769,9 @@ function SkillsPanel() {
           {(skill) => (
             <View
               class="rounded-md border border-border px-3 py-2 gap-0.5"
+              classList={{
+                "bg-muted": skillDraft()?.original === skill().name,
+              }}
               onPress={() => openSkill(skill().name)}
             >
               <Text class="text-sm font-medium">{skill().name}</Text>
@@ -741,25 +783,76 @@ function SkillsPanel() {
         </Each>
         <If when={filteredSkills().length === 0}>
           <Text class="text-xs text-muted-foreground">
-            No skills yet. The agent saves them with the skill_save tool.
+            No skills yet. Create one with New.
           </Text>
         </If>
       </Scroll>
-      <If when={selectedSkill() !== null}>
-        <View
-          class="flex-col gap-1 border-t border-border pt-2"
-          style={{ maxHeight: 260 }}
-        >
-          <Text class="text-sm font-semibold">
-            {selectedSkill()?.skill.name ?? ""}
-          </Text>
-          <Scroll class="flex-1" contentClass="py-1" style={{ minHeight: 0 }}>
-            <Text class="text-xs text-muted-foreground">
-              {selectedSkill()?.body ?? ""}
-            </Text>
-          </Scroll>
-        </View>
+      <If when={skillDraft() !== null}>
+        <SkillEditor />
       </If>
+    </View>
+  );
+}
+
+function SkillEditor() {
+  const draft = skillDraft();
+  if (draft === null) return null;
+  const isNew = draft.original === null;
+  return (
+    <View
+      class="flex-col gap-2 border-t border-border pt-2"
+      style={{ height: 300 }}
+    >
+      <View class="flex-row items-center justify-between">
+        <Text class="text-sm font-semibold">
+          {isNew ? "New skill" : draft.original}
+        </Text>
+        <PressButton label="Cancel" onPress={closeSkillEditor} />
+      </View>
+      <Input
+        value={draft.name}
+        readonly={!isNew}
+        onChange={(event) => updateSkillDraft({ name: event.value })}
+        placeholder="name"
+        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+      />
+      <View class="flex-row gap-2">
+        <Input
+          value={draft.description}
+          onChange={(event) => updateSkillDraft({ description: event.value })}
+          placeholder="description"
+          class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+        />
+        <Input
+          value={draft.tags}
+          onChange={(event) => updateSkillDraft({ tags: event.value })}
+          placeholder="tags"
+          class="w-32 rounded-md border border-border bg-background px-3 py-2 text-sm"
+        />
+      </View>
+      <Input
+        multiline
+        value={draft.body}
+        onChange={(event) => updateSkillDraft({ body: event.value })}
+        placeholder="skill body (Markdown)"
+        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+        style={{ flex: 1, minHeight: 80 }}
+      />
+      <View class="flex-row gap-2">
+        <PressButton
+          label="Save"
+          primary
+          disabled={draft.name.trim().length === 0}
+          onPress={saveSkill}
+        />
+        <If when={!isNew}>
+          <PressButton
+            label="Delete"
+            danger
+            onPress={() => deleteSkill(draft.original as string)}
+          />
+        </If>
+      </View>
     </View>
   );
 }
@@ -792,27 +885,64 @@ function NotesPanel() {
         style={{ minHeight: 0 }}
       >
         <Each of={notes()} key={(note) => note.id}>
-          {(note) => (
-            <View class="rounded-md border border-border px-3 py-2 gap-1">
-              <Text class="text-xs">
-                {note().pinned ? "📌 " : ""}
-                {note().content}
-              </Text>
-              <View class="flex-row items-center justify-between">
-                <Text class="text-xs text-muted-foreground">
-                  {note().tags || "memory"} · {formatTime(note().updated_at)}
-                </Text>
-                <View onPress={() => deleteNote(note().id)}>
-                  <Text class="text-xs text-red-500">delete</Text>
-                </View>
-              </View>
-            </View>
-          )}
+          {(note) => <NoteItem note={note()} />}
         </Each>
         <If when={notes().length === 0}>
           <Text class="text-xs text-muted-foreground">No memories yet.</Text>
         </If>
       </Scroll>
+    </View>
+  );
+}
+
+function NoteItem(props: { note: NoteRow }) {
+  const note = props.note;
+  const editing = noteEditing();
+  if (editing !== null && editing.id === note.id) {
+    return (
+      <View class="rounded-md border border-border px-3 py-2 gap-2">
+        <Input
+          multiline
+          value={editing.content}
+          onChange={(event) => updateNoteDraft({ content: event.value })}
+          class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+          style={{ minHeight: 80 }}
+        />
+        <View class="flex-row items-center gap-2">
+          <PressButton
+            label={editing.pinned ? "Pinned" : "Not pinned"}
+            onPress={() => updateNoteDraft({ pinned: !editing.pinned })}
+          />
+          <PressButton
+            label="Save"
+            primary
+            disabled={editing.content.trim().length === 0}
+            onPress={saveNoteEdit}
+          />
+          <PressButton label="Cancel" onPress={cancelEditNote} />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View class="rounded-md border border-border px-3 py-2 gap-1">
+      <Text class="text-xs">
+        {note.pinned ? "📌 " : ""}
+        {note.content}
+      </Text>
+      <View class="flex-row items-center justify-between">
+        <Text class="text-xs text-muted-foreground">
+          {note.tags || "memory"} · {formatTime(note.updated_at)}
+        </Text>
+        <View class="flex-row gap-2">
+          <View onPress={() => editNote(note)}>
+            <Text class="text-xs text-primary">edit</Text>
+          </View>
+          <View onPress={() => deleteNote(note.id)}>
+            <Text class="text-xs text-red-500">delete</Text>
+          </View>
+        </View>
+      </View>
     </View>
   );
 }

@@ -406,6 +406,14 @@ impl MemoryStore {
             > 0)
     }
 
+    /// Rewrite a note's text and pin state; returns false when no such note exists.
+    pub fn update_note(&mut self, id: i64, content: &str, pinned: bool) -> Result<bool> {
+        Ok(self.conn.execute(
+            "UPDATE notes SET content = ?2, pinned = ?3, updated_at = ?4 WHERE id = ?1",
+            params![id, content, pinned as i64, now_secs()],
+        )? > 0)
+    }
+
     // ---------- skill index ----------
 
     pub fn upsert_skill(&mut self, name: &str, description: &str, path: &str) -> Result<()> {
@@ -592,6 +600,16 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert!(hits[0].pinned);
         assert_eq!(store.pinned_notes(5).unwrap().len(), 1);
+
+        let id = hits[0].id;
+        assert!(store
+            .update_note(id, "User environment is Windows 12", false)
+            .unwrap());
+        let updated = store.search_notes("Windows 12", 5).unwrap();
+        assert_eq!(updated.len(), 1);
+        assert!(!updated[0].pinned);
+        assert!(store.pinned_notes(5).unwrap().is_empty());
+        assert!(!store.update_note(999, "nope", false).unwrap());
         let _ = std::fs::remove_file(path);
     }
 

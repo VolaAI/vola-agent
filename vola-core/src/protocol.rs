@@ -12,7 +12,7 @@ use crate::memory::{NoteRow, SessionRow, Stats, StoredMessage, SummaryRow};
 use crate::skills::SkillMeta;
 
 /// Bumped when the shape of messages changes incompatibly.
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 /// What a GUI client asks for.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -43,6 +43,19 @@ pub enum ClientMessage {
     Skill {
         name: String,
     },
+    /// Create or rewrite a skill (same name = update).
+    SaveSkill {
+        name: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        tags: String,
+        #[serde(default)]
+        body: String,
+    },
+    DeleteSkill {
+        name: String,
+    },
     Notes {
         #[serde(default)]
         query: Option<String>,
@@ -55,6 +68,12 @@ pub enum ClientMessage {
         pinned: bool,
         #[serde(default)]
         key: Option<String>,
+    },
+    UpdateNote {
+        id: i64,
+        content: String,
+        #[serde(default)]
+        pinned: bool,
     },
     DeleteNote {
         id: i64,
@@ -114,11 +133,23 @@ pub enum ServerMessage {
         skill: SkillView,
         body: String,
     },
+    SkillSaved {
+        name: String,
+        created: bool,
+    },
+    SkillDeleted {
+        name: String,
+        removed: bool,
+    },
     Notes {
         notes: Vec<NoteRow>,
     },
     Note {
         id: i64,
+    },
+    NoteUpdated {
+        id: i64,
+        updated: bool,
     },
     Deleted {
         id: i64,
@@ -362,6 +393,34 @@ mod tests {
         let complete: ClientMessage =
             serde_json::from_str(r#"{"type":"complete","line":"/se"}"#).unwrap();
         assert!(matches!(complete, ClientMessage::Complete { line } if line == "/se"));
+
+        let save_skill: ClientMessage = serde_json::from_str(
+            r#"{"type":"save_skill","name":"demo","description":"d","tags":"t","body":"b"}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            save_skill,
+            ClientMessage::SaveSkill { name, body, .. } if name == "demo" && body == "b"
+        ));
+
+        let delete_skill: ClientMessage =
+            serde_json::from_str(r#"{"type":"delete_skill","name":"demo"}"#).unwrap();
+        assert!(matches!(
+            delete_skill,
+            ClientMessage::DeleteSkill { name } if name == "demo"
+        ));
+
+        let update_note: ClientMessage =
+            serde_json::from_str(r#"{"type":"update_note","id":3,"content":"new","pinned":true}"#)
+                .unwrap();
+        assert!(matches!(
+            update_note,
+            ClientMessage::UpdateNote {
+                id: 3,
+                content,
+                pinned: true
+            } if content == "new"
+        ));
 
         assert!(serde_json::from_str::<ClientMessage>(r#"{"type":"nope"}"#).is_err());
     }

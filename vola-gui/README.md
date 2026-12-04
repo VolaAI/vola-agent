@@ -40,8 +40,10 @@ nsh.json                     app metadata, theme, the path dependency on ext/
   right-click context menu; rows fade in and highlight smoothly.
 - Model switching and model listing, with provider errors reported inline.
 - Settings modal: the gear at the bottom of the sidebar opens a modal whose left rail
-  switches between skills (with the full skill text), notes (add/pin/delete), tools, and
-  settings (paths, provider, stats). It opens on the skills tab.
+  switches between skills, notes, tools, and settings (paths, provider, stats). It opens on
+  the skills tab. Skills can be created, edited (description, tags and Markdown body) and
+  deleted; notes can be added, edited in place and deleted. The chat header's ⋯ menu holds
+  Compress and Refresh.
 
 ## Commands
 

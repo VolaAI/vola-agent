@@ -87,10 +87,25 @@ export const loadingSession = signal(false);
 export type SettingsTab = "skills" | "notes" | "tools" | "settings";
 export const settingsOpen = signal(false);
 export const settingsTab = signal<SettingsTab>("skills");
-export const selectedSkill = signal<{ skill: SkillView; body: string } | null>(
-  null,
-);
+
+/** The skill being created or edited; `original` is its name, or null for a new one. */
+export interface SkillDraft {
+  original: string | null;
+  name: string;
+  description: string;
+  tags: string;
+  body: string;
+}
+export const skillDraft = signal<SkillDraft | null>(null);
 export const skillQuery = signal("");
+
+/** The note being edited in place, or null. */
+export interface NoteDraft {
+  id: number;
+  content: string;
+  pinned: boolean;
+}
+export const noteEditing = signal<NoteDraft | null>(null);
 export const noteDraft = signal("");
 export const notePinned = signal(true);
 export const modelDraft = signal("");
@@ -294,15 +309,35 @@ function handle(raw: string) {
       skills.set(message.data.skills);
       break;
     case "skill":
-      selectedSkill.set(message.data);
-      settingsTab.set("skills");
-      settingsOpen.set(true);
+      skillDraft.set({
+        original: message.data.skill.name,
+        name: message.data.skill.name,
+        description: message.data.skill.description,
+        tags: message.data.skill.tags,
+        body: message.data.body,
+      });
+      break;
+    case "skill_saved":
+      showToast(message.data.created ? "skill created" : "skill updated");
+      send({ type: "skills" });
+      send({ type: "stats" });
+      send({ type: "skill", name: message.data.name });
+      break;
+    case "skill_deleted":
+      showToast(message.data.removed ? "skill deleted" : "skill not found");
+      skillDraft.set(null);
+      send({ type: "skills" });
+      send({ type: "stats" });
       break;
     case "notes":
       notes.set(message.data.notes);
       break;
     case "note":
       showToast("saved memory #" + message.data.id);
+      send({ type: "notes" });
+      break;
+    case "note_updated":
+      showToast(message.data.updated ? "memory updated" : "memory not found");
       send({ type: "notes" });
       break;
     case "deleted":
@@ -697,6 +732,77 @@ export function compressHistory() {
 
 export function openSkill(name: string) {
   send({ type: "skill", name });
+}
+
+/** Starts a blank skill in the editor. */
+export function newSkill() {
+  skillDraft.set({
+    original: null,
+    name: "",
+    description: "",
+    tags: "",
+    body: "",
+  });
+}
+
+export function updateSkillDraft(
+  patch: Partial<Omit<SkillDraft, "original">>,
+) {
+  skillDraft.update((current) => (current ? { ...current, ...patch } : current));
+}
+
+export function closeSkillEditor() {
+  skillDraft.set(null);
+}
+
+export function saveSkill() {
+  const draft = skillDraft();
+  if (!draft) return;
+  const name = draft.name.trim();
+  if (!name) {
+    showToast("the skill needs a name");
+    return;
+  }
+  send({
+    type: "save_skill",
+    name,
+    description: draft.description.trim(),
+    tags: draft.tags.trim(),
+    body: draft.body,
+  });
+}
+
+export async function deleteSkill(name: string) {
+  const { action } = await AlertDialog.show({
+    title: "Delete this skill?",
+    description: `"${name}" is removed from the skill library. This cannot be undone.`,
+    actions: [
+      { label: "Cancel", role: "cancel", id: "cancel" },
+      { label: "Delete", role: "destructive", id: "delete" },
+    ],
+  });
+  if (action === "delete") send({ type: "delete_skill", name });
+}
+
+export function editNote(note: NoteRow) {
+  noteEditing.set({ id: note.id, content: note.content, pinned: note.pinned });
+}
+
+export function updateNoteDraft(patch: Partial<{ content: string; pinned: boolean }>) {
+  noteEditing.update((current) => (current ? { ...current, ...patch } : current));
+}
+
+export function cancelEditNote() {
+  noteEditing.set(null);
+}
+
+export function saveNoteEdit() {
+  const draft = noteEditing();
+  if (!draft) return;
+  const content = draft.content.trim();
+  if (!content) return;
+  send({ type: "update_note", id: draft.id, content, pinned: draft.pinned });
+  noteEditing.set(null);
 }
 
 function requestSettingsTab(tab: SettingsTab) {

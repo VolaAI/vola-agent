@@ -325,6 +325,34 @@ fn handle_request(state: &mut ConnState, request: ClientMessage) -> Result<Vec<S
             let view = skill_view(state, &meta)?;
             Ok(vec![ServerMessage::Skill { skill: view, body }])
         }
+        ClientMessage::SaveSkill {
+            name,
+            description,
+            tags,
+            body,
+        } => {
+            let skills = Skills::new(state.cfg.skills_dir.clone());
+            let (meta, existed) = skills.save(&name, &description, &tags, &body)?;
+            let path = meta.path.display().to_string();
+            with_store(state, |store| {
+                store.upsert_skill(&meta.name, &meta.description, &path)
+            })?;
+            Ok(vec![ServerMessage::SkillSaved {
+                name: meta.name,
+                created: !existed,
+            }])
+        }
+        ClientMessage::DeleteSkill { name } => {
+            let skills = Skills::new(state.cfg.skills_dir.clone());
+            let deleted = skills.delete(&name)?;
+            if let Some(meta) = &deleted {
+                with_store(state, |store| store.delete_skill(&meta.name))?;
+            }
+            Ok(vec![ServerMessage::SkillDeleted {
+                name,
+                removed: deleted.is_some(),
+            }])
+        }
         ClientMessage::Notes { query, limit } => {
             let query = query.unwrap_or_default();
             let limit = limit.unwrap_or(50).clamp(1, 500);
@@ -347,6 +375,17 @@ fn handle_request(state: &mut ConnState, request: ClientMessage) -> Result<Vec<S
         ClientMessage::DeleteNote { id } => {
             let removed = with_store(state, |store| store.delete_note(id))?;
             Ok(vec![ServerMessage::Deleted { id, removed }])
+        }
+        ClientMessage::UpdateNote {
+            id,
+            content,
+            pinned,
+        } => {
+            if content.trim().is_empty() {
+                return Err(anyhow!("the note is empty"));
+            }
+            let updated = with_store(state, |store| store.update_note(id, &content, pinned))?;
+            Ok(vec![ServerMessage::NoteUpdated { id, updated }])
         }
         ClientMessage::Compress => {
             let agent = state
@@ -663,9 +702,33 @@ mod tests {
         let notes = ws.request(r#"{"type":"notes","query":"milk"}"#);
         assert_eq!(notes["data"]["notes"].as_array().unwrap().len(), 1);
 
+        let updated = ws.request(&format!(
+            r#"{{"type":"update_note","id":{},"content":"remember the eggs","pinned":false}}"#,
+            id
+        ));
+        assert_eq!(updated["type"], "note_updated");
+        assert_eq!(updated["data"]["updated"], true);
+        let notes = ws.request(r#"{"type":"notes","query":"eggs"}"#);
+        assert_eq!(notes["data"]["notes"].as_array().unwrap().len(), 1);
+
         let deleted = ws.request(&format!(r#"{{"type":"delete_note","id":{}}}"#, id));
         assert_eq!(deleted["type"], "deleted");
         assert_eq!(deleted["data"]["removed"], true);
+
+        let saved = ws.request(
+            r#"{"type":"save_skill","name":"demo","description":"d","tags":"t","body":"body"}"#,
+        );
+        assert_eq!(saved["type"], "skill_saved");
+        assert_eq!(saved["data"]["created"], true);
+        let skills = ws.request(r#"{"type":"skills"}"#);
+        assert!(skills["data"]["skills"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["name"] == "demo"));
+        let deleted_skill = ws.request(r#"{"type":"delete_skill","name":"demo"}"#);
+        assert_eq!(deleted_skill["type"], "skill_deleted");
+        assert_eq!(deleted_skill["data"]["removed"], true);
 
         let session = ws.request(r#"{"type":"new_session"}"#);
         let session_id = session["data"]["session_id"].as_i64().unwrap();
