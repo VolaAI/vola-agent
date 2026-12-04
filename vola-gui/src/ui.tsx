@@ -14,6 +14,7 @@ import {
   busy,
   cancelTurn,
   closeRename,
+  closeSettings,
   commandLog,
   compact,
   completeDraft,
@@ -29,7 +30,6 @@ import {
   draft,
   filteredSkills,
   formatTime,
-  inspector,
   lastError,
   loadModels,
   loadingSession,
@@ -43,6 +43,7 @@ import {
   notes,
   numCtx,
   openRename,
+  openSettings,
   openSkill,
   pinSession,
   preview,
@@ -51,22 +52,24 @@ import {
   renameTarget,
   resumeSession,
   screen,
+  selectSettingsTab,
   selectedSkill,
   sendChat,
   serverVersion,
   sessionId,
   sessions,
   setModel,
+  settingsOpen,
+  settingsTab,
   skillQuery,
   stats,
   submitRename,
   summary,
   toast,
-  toggleInspector,
   tools,
   turn,
   url,
-  type InspectorTab,
+  type SettingsTab,
   type ToolActivity,
   type UiMessage,
 } from "./store";
@@ -169,10 +172,8 @@ function Shell() {
         <Transcript />
         <Composer />
       </View>
-      <If when={inspector() !== null}>
-        <Inspector />
-      </If>
       <RenameDialog />
+      <SettingsDialog />
     </View>
   );
 }
@@ -213,11 +214,16 @@ function Sidebar() {
         </If>
       </Scroll>
 
-      <View class="flex-col gap-1 border-t border-sidebar-border pt-3">
-        <SidebarButton label="Skills" tab="skills" />
-        <SidebarButton label="Memory" tab="notes" />
-        <SidebarButton label="Tools" tab="tools" />
-        <SidebarButton label="Settings" tab="settings" />
+      <View class="flex-row items-center border-t border-sidebar-border pt-3">
+        <View
+          class="rounded-md px-2 py-2"
+          accessibilityLabel="Settings"
+          hoverStyle={{ backgroundColor: token("sidebar-accent") }}
+          activeStyle={{ opacity: 0.85 }}
+          onPress={() => openSettings()}
+        >
+          <Text class="text-lg">⚙</Text>
+        </View>
       </View>
     </View>
   );
@@ -306,15 +312,16 @@ function SessionItem(props: { session: () => SessionRow }) {
   );
 }
 
-function SidebarButton(props: { label: string; tab: InspectorTab }) {
+function SettingsNavButton(props: { label: string; tab: SettingsTab }) {
   return (
     <View
-      class="rounded-md px-2 py-1.5 flex-row items-center justify-between"
-      classList={{ "bg-sidebar-accent": inspector() === props.tab }}
-      onPress={() => toggleInspector(props.tab)}
+      class="rounded-md px-3 py-2"
+      classList={{ "bg-sidebar-accent": settingsTab() === props.tab }}
+      hoverStyle={{ backgroundColor: token("sidebar-accent") }}
+      activeStyle={{ opacity: 0.85 }}
+      onPress={() => selectSettingsTab(props.tab)}
     >
       <Text class="text-sm">{props.label}</Text>
-      <Text class="text-xs text-muted-foreground">›</Text>
     </View>
   );
 }
@@ -641,46 +648,67 @@ function Composer() {
   );
 }
 
-// ---------- inspector ----------
+// ---------- settings modal ----------
 
-function Inspector() {
+function SettingsDialog() {
   return (
-    <View
-      class="w-80 border-l border-border bg-card p-4 gap-3"
-      style={{ minWidth: 0 }}
+    <Dialog
+      open={settingsOpen()}
+      onOpenChange={(event) => {
+        if (!event.open) closeSettings();
+      }}
+      backdropClass="bg-black/40"
+      class="m-auto overflow-hidden rounded-2xl border border-border bg-card"
+      style={{ width: 760, height: 560 }}
     >
-      <View class="flex-row items-center justify-between">
-        <Text class="text-sm font-semibold">{tabLabel()}</Text>
-        <PressButton label="Close" onPress={() => inspector.set(null)} />
+      <View class="flex-1 flex-row" style={{ minHeight: 0 }}>
+        <View class="w-48 flex-col gap-1 border-r border-border bg-sidebar p-3">
+          <Text class="text-xs font-medium text-muted-foreground px-2 pb-1">
+            SETTINGS
+          </Text>
+          <SettingsNavButton label="Skills" tab="skills" />
+          <SettingsNavButton label="Notes" tab="notes" />
+          <SettingsNavButton label="Tools" tab="tools" />
+          <SettingsNavButton label="Settings" tab="settings" />
+        </View>
+        <View
+          class="flex-1 flex-col gap-3 p-4"
+          style={{ minWidth: 0, minHeight: 0 }}
+        >
+          <View class="flex-row items-center justify-between">
+            <Text class="text-sm font-semibold">{tabLabel()}</Text>
+            <PressButton label="Close" onPress={closeSettings} />
+          </View>
+          <If when={settingsTab() === "skills"}>
+            <SkillsPanel />
+          </If>
+          <If when={settingsTab() === "notes"}>
+            <NotesPanel />
+          </If>
+          <If when={settingsTab() === "tools"}>
+            <ToolsPanel />
+          </If>
+          <If when={settingsTab() === "settings"}>
+            <SettingsPanel />
+          </If>
+        </View>
       </View>
-      <If when={inspector() === "skills"}>
-        <SkillsPanel />
-      </If>
-      <If when={inspector() === "notes"}>
-        <NotesPanel />
-      </If>
-      <If when={inspector() === "tools"}>
-        <ToolsPanel />
-      </If>
-      <If when={inspector() === "settings"}>
-        <SettingsPanel />
-      </If>
-    </View>
+    </Dialog>
   );
 }
 
 function tabLabel(): string {
-  switch (inspector()) {
+  switch (settingsTab()) {
     case "skills":
       return "Skills";
     case "notes":
-      return "Memory";
+      return "Notes";
     case "tools":
       return "Tools";
     case "settings":
       return "Settings";
     default:
-      return "Inspector";
+      return "Settings";
   }
 }
 

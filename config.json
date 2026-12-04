@@ -5,7 +5,7 @@
   "memory": "agent/MEMORY.md",
   "database": "agent/data/memory.db",
   "llm": {
-    "default": "openai",
+    "default": "openrouter:deepseek",
     "providers": [
       {
         "tag": "ollama",

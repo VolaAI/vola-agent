@@ -17,7 +17,7 @@ connection screen. The **Start core** button there launches the built `vola-agen
 through the app's Rust extension (it looks for `target/release`, then `target/debug`, then
 `VOLA_AGENT_BIN`, then `vola-agent` on `PATH`). That default is for development inside this
 repository; for a packaged app, set `VOLA_AGENT_BIN` to the installed binary, or run
-`vola-agent serve` yourself and only press **Connect**. The inspector's **Settings → Stop core**
+`vola-agent serve` yourself and only press **Connect**. The settings page's **Settings → Stop core**
 stops a server this app started.
 
 ## Layout
@@ -26,7 +26,7 @@ stops a server this app started.
 App.tsx                      the entry (`mount` + `Window`)
 src/protocol.ts              wire types, mirroring vola-core/src/protocol.rs
 src/store.ts                 signals, the WebSocket client and actions
-src/ui.tsx                   screens: connect, chat, composer, inspector
+src/ui.tsx                   screens: connect, chat, composer, settings modal
 ext/vola-gui-native/         the app's Rust: `CoreServer` starts/stops `vola-agent serve`
 nsh.json                     app metadata, theme, the path dependency on ext/
 ```
@@ -39,8 +39,9 @@ nsh.json                     app metadata, theme, the path dependency on ext/
   compaction summaries. Rename, pin and delete from each session's "⋯" menu or its
   right-click context menu; rows fade in and highlight smoothly.
 - Model switching and model listing, with provider errors reported inline.
-- Inspector: skill library (with the full skill text), long-term memory (add/pin/delete),
-  tools, and settings (paths, provider, stats).
+- Settings modal: the gear at the bottom of the sidebar opens a modal whose left rail
+  switches between skills (with the full skill text), notes (add/pin/delete), tools, and
+  settings (paths, provider, stats). It opens on the skills tab.
 
 ## Commands
 

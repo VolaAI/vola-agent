@@ -82,10 +82,11 @@ export const commandLog = signal<string[]>([]);
 /** A session's history is on its way: the transcript shows a spinner. */
 export const loadingSession = signal(false);
 
-// ---------- inspector ----------
+// ---------- settings ----------
 
-export type InspectorTab = "skills" | "notes" | "tools" | "settings";
-export const inspector = signal<InspectorTab | null>(null);
+export type SettingsTab = "skills" | "notes" | "tools" | "settings";
+export const settingsOpen = signal(false);
+export const settingsTab = signal<SettingsTab>("skills");
 export const selectedSkill = signal<{ skill: SkillView; body: string } | null>(
   null,
 );
@@ -294,7 +295,8 @@ function handle(raw: string) {
       break;
     case "skill":
       selectedSkill.set(message.data);
-      inspector.set("skills");
+      settingsTab.set("skills");
+      settingsOpen.set(true);
       break;
     case "notes":
       notes.set(message.data.notes);
@@ -697,11 +699,28 @@ export function openSkill(name: string) {
   send({ type: "skill", name });
 }
 
-export function toggleInspector(tab: InspectorTab) {
-  inspector.set(inspector() === tab ? null : tab);
+function requestSettingsTab(tab: SettingsTab) {
   if (tab === "skills") send({ type: "skills" });
   if (tab === "notes") send({ type: "notes" });
   if (tab === "tools") send({ type: "tools" });
+}
+
+/** Opens the settings modal on `tab` (the first one by default) and asks the
+ * core for that tab's data. */
+export function openSettings(tab: SettingsTab = "skills") {
+  settingsTab.set(tab);
+  settingsOpen.set(true);
+  requestSettingsTab(tab);
+}
+
+export function closeSettings() {
+  settingsOpen.set(false);
+}
+
+/** Switches the settings modal to another tab, loading its data. */
+export function selectSettingsTab(tab: SettingsTab) {
+  settingsTab.set(tab);
+  requestSettingsTab(tab);
 }
 
 // ---------- formatting ----------
