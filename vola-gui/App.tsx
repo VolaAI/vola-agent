@@ -3,7 +3,7 @@ import { Window } from "nsh/desktop";
 import { App } from "./src/ui";
 
 mount(() => (
-  <Window id="main">
+  <Window id="main" defaultPosition="center" restoreBounds>
     <App />
   </Window>
 ));
