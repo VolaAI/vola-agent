@@ -753,11 +753,11 @@ function tabLabel(): string {
 // ---------- skill and note editors ----------
 
 function SkillEditorDialog() {
-  const draft = skillDraft();
-  const isNew = draft === null || draft.original === null;
+  const draft = () => skillDraft();
+  const isNew = () => draft() === null || draft()?.original === null;
   return (
     <Dialog
-      open={draft !== null}
+      open={draft() !== null}
       animation="fade"
       onOpenChange={(event) => {
         if (!event.open) closeSkillEditor();
@@ -767,24 +767,24 @@ function SkillEditorDialog() {
       style={{ width: 560 }}
     >
       <Text class="text-base font-semibold">
-        {isNew ? "New skill" : "Edit skill"}
+        {isNew() ? "New skill" : "Edit skill"}
       </Text>
       <Input
-        value={draft?.name ?? ""}
-        readonly={!isNew}
+        value={draft()?.name ?? ""}
+        readonly={!isNew()}
         onChange={(event) => updateSkillDraft({ name: event.value })}
         placeholder="name"
         class="rounded-md border border-border bg-background px-3 py-2 text-sm"
       />
       <View class="flex-row gap-2">
         <Input
-          value={draft?.description ?? ""}
+          value={draft()?.description ?? ""}
           onChange={(event) => updateSkillDraft({ description: event.value })}
           placeholder="description"
           class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
         />
         <Input
-          value={draft?.tags ?? ""}
+          value={draft()?.tags ?? ""}
           onChange={(event) => updateSkillDraft({ tags: event.value })}
           placeholder="tags"
           class="w-32 rounded-md border border-border bg-background px-3 py-2 text-sm"
@@ -792,25 +792,25 @@ function SkillEditorDialog() {
       </View>
       <Input
         multiline
-        value={draft?.body ?? ""}
+        value={draft()?.body ?? ""}
         onChange={(event) => updateSkillDraft({ body: event.value })}
         placeholder="skill body (Markdown)"
         class="rounded-md border border-border bg-background px-3 py-2 text-sm"
         style={{ minHeight: 220 }}
       />
       <View class="flex-row justify-end gap-2">
-        <If when={!isNew}>
+        <If when={!isNew()}>
           <PressButton
             label="Delete"
             danger
-            onPress={() => deleteSkill(draft?.original as string)}
+            onPress={() => deleteSkill(draft()?.original as string)}
           />
         </If>
         <PressButton label="Cancel" onPress={closeSkillEditor} />
         <PressButton
           label="Save"
           primary
-          disabled={(draft?.name.trim().length ?? 0) === 0}
+          disabled={(draft()?.name.trim().length ?? 0) === 0}
           onPress={saveSkill}
         />
       </View>
@@ -819,10 +819,10 @@ function SkillEditorDialog() {
 }
 
 function NoteEditorDialog() {
-  const draft = noteEditing();
+  const draft = () => noteEditing();
   return (
     <Dialog
-      open={draft !== null}
+      open={draft() !== null}
       animation="fade"
       onOpenChange={(event) => {
         if (!event.open) cancelEditNote();
@@ -834,7 +834,7 @@ function NoteEditorDialog() {
       <Text class="text-base font-semibold">Edit note</Text>
       <Input
         multiline
-        value={draft?.content ?? ""}
+        value={draft()?.content ?? ""}
         onChange={(event) => updateNoteDraft({ content: event.value })}
         placeholder="Note text"
         class="rounded-md border border-border bg-background px-3 py-2 text-sm"
@@ -842,8 +842,8 @@ function NoteEditorDialog() {
       />
       <View class="flex-row items-center gap-2">
         <PressButton
-          label={draft?.pinned ? "Pinned" : "Not pinned"}
-          onPress={() => updateNoteDraft({ pinned: !(draft?.pinned ?? false) })}
+          label={draft()?.pinned ? "Pinned" : "Not pinned"}
+          onPress={() => updateNoteDraft({ pinned: !(draft()?.pinned ?? false) })}
         />
       </View>
       <View class="flex-row justify-end gap-2">
@@ -851,7 +851,7 @@ function NoteEditorDialog() {
         <PressButton
           label="Save"
           primary
-          disabled={(draft?.content.trim().length ?? 0) === 0}
+          disabled={(draft()?.content.trim().length ?? 0) === 0}
           onPress={saveNoteEdit}
         />
       </View>
@@ -1057,14 +1057,6 @@ function SettingsPanel() {
 
       <View class="flex-row gap-2">
         <PressButton label="Compress history" onPress={compressHistory} />
-        <PressButton
-          label="Stop core"
-          onPress={() => {
-            core.stop();
-            coreStatus.set("core stopped");
-            disconnect();
-          }}
-        />
         <PressButton label="Disconnect" danger onPress={disconnect} />
       </View>
     </Scroll>

@@ -18,8 +18,7 @@ creates a new one when the database has none. The **Start core** button there la
 through the app's Rust extension (it looks for `target/release`, then `target/debug`, then
 `VOLA_AGENT_BIN`, then `vola-agent` on `PATH`). That default is for development inside this
 repository; for a packaged app, set `VOLA_AGENT_BIN` to the installed binary, or run
-`vola-agent serve` yourself and only press **Connect**. The settings page's **Settings → Stop core**
-stops a server this app started.
+`vola-agent serve` yourself and only press **Connect**.
 
 ## Layout
 
