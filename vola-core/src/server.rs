@@ -218,6 +218,14 @@ fn ensure_agent(state: &mut ConnState) -> Result<()> {
     if state.agent.is_some() {
         return Ok(());
     }
+    // Open on the first session (pinned first, then most recent); a new one is created
+    // only when the database has none, so restarting the GUI resumes where it left off.
+    if state.session_id.is_none() {
+        let first = with_store(state, |store| {
+            Ok(store.sessions(1)?.into_iter().next().map(|row| row.id))
+        })?;
+        state.session_id = first;
+    }
     match Agent::new(state.cfg.clone(), state.session_id) {
         Ok(agent) => {
             state.session_id = Some(agent.session_id);
@@ -781,6 +789,42 @@ mod tests {
 
         let bad = ws.request(r#"{"type":"nope"}"#);
         assert_eq!(bad["type"], "request_error");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn defaults_to_the_first_session() {
+        let dir = std::env::temp_dir().join(format!(
+            "vola-core-server-session-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = test_config(&dir);
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        thread::spawn(move || {
+            let _ = serve_listener(listener, cfg);
+        });
+
+        // The first connection finds no sessions and creates one.
+        let mut ws = TestWs::connect(addr);
+        let _ready = ws.read();
+        let status = ws.request(r#"{"type":"status"}"#);
+        let first = status["data"]["session_id"].as_i64().unwrap();
+
+        // A later connection opens that same session instead of creating another.
+        let mut ws2 = TestWs::connect(addr);
+        let _ready = ws2.read();
+        let status2 = ws2.request(r#"{"type":"status"}"#);
+        assert_eq!(status2["data"]["session_id"].as_i64(), Some(first));
+        let sessions = ws2.request(r#"{"type":"sessions"}"#);
+        assert_eq!(sessions["data"]["sessions"].as_array().unwrap().len(), 1);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

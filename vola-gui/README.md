@@ -13,7 +13,8 @@ nsh run vola-gui                      # this machine's native host
 
 On startup the app reaches `ws://127.0.0.1:8765` by itself: when the core answers it goes
 straight to the chat (a spinner shows while it tries), and when nothing answers it shows the
-connection screen. The **Start core** button there launches the built `vola-agent serve`
+connection screen. It opens the first session (pinned first, then most recent) and only
+creates a new one when the database has none. The **Start core** button there launches the built `vola-agent serve`
 through the app's Rust extension (it looks for `target/release`, then `target/debug`, then
 `VOLA_AGENT_BIN`, then `vola-agent` on `PATH`). That default is for development inside this
 repository; for a packaged app, set `VOLA_AGENT_BIN` to the installed binary, or run

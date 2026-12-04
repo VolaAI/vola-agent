@@ -50,7 +50,8 @@ Start the core first, either from a terminal (`vola-agent serve`) or with the GU
 `target/debug`, or `VOLA_AGENT_BIN`). On startup the GUI reaches `ws://127.0.0.1:8765` by
 itself and goes straight to the chat when it connects, showing a spinner while it tries; if
 nothing answers it falls back to the connection screen, where **Connect** retries and the
-settings page's **Settings → Stop core** stops a server the GUI started.
+settings page's **Settings → Stop core** stops a server the GUI started. It opens the first
+session (pinned first, then most recent) and only creates a new one when none exist.
 
 The GUI supports chat with live tool cards and token/context progress, cancel/stop,
 sessions (new, resume with a loading spinner, rename, pin to top, delete with a confirmation
