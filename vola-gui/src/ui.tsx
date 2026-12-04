@@ -184,6 +184,8 @@ function Shell() {
       </View>
       <RenameDialog />
       <SettingsDialog />
+      <SkillEditorDialog />
+      <NoteEditorDialog />
     </View>
   );
 }
@@ -748,6 +750,115 @@ function tabLabel(): string {
   }
 }
 
+// ---------- skill and note editors ----------
+
+function SkillEditorDialog() {
+  const draft = skillDraft();
+  const isNew = draft === null || draft.original === null;
+  return (
+    <Dialog
+      open={draft !== null}
+      animation="fade"
+      onOpenChange={(event) => {
+        if (!event.open) closeSkillEditor();
+      }}
+      backdropClass="bg-black/40"
+      class="m-auto gap-3 rounded-2xl border border-border bg-card p-5"
+      style={{ width: 560 }}
+    >
+      <Text class="text-base font-semibold">
+        {isNew ? "New skill" : "Edit skill"}
+      </Text>
+      <Input
+        value={draft?.name ?? ""}
+        readonly={!isNew}
+        onChange={(event) => updateSkillDraft({ name: event.value })}
+        placeholder="name"
+        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+      />
+      <View class="flex-row gap-2">
+        <Input
+          value={draft?.description ?? ""}
+          onChange={(event) => updateSkillDraft({ description: event.value })}
+          placeholder="description"
+          class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+        />
+        <Input
+          value={draft?.tags ?? ""}
+          onChange={(event) => updateSkillDraft({ tags: event.value })}
+          placeholder="tags"
+          class="w-32 rounded-md border border-border bg-background px-3 py-2 text-sm"
+        />
+      </View>
+      <Input
+        multiline
+        value={draft?.body ?? ""}
+        onChange={(event) => updateSkillDraft({ body: event.value })}
+        placeholder="skill body (Markdown)"
+        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+        style={{ minHeight: 220 }}
+      />
+      <View class="flex-row justify-end gap-2">
+        <If when={!isNew}>
+          <PressButton
+            label="Delete"
+            danger
+            onPress={() => deleteSkill(draft?.original as string)}
+          />
+        </If>
+        <PressButton label="Cancel" onPress={closeSkillEditor} />
+        <PressButton
+          label="Save"
+          primary
+          disabled={(draft?.name.trim().length ?? 0) === 0}
+          onPress={saveSkill}
+        />
+      </View>
+    </Dialog>
+  );
+}
+
+function NoteEditorDialog() {
+  const draft = noteEditing();
+  return (
+    <Dialog
+      open={draft !== null}
+      animation="fade"
+      onOpenChange={(event) => {
+        if (!event.open) cancelEditNote();
+      }}
+      backdropClass="bg-black/40"
+      class="m-auto gap-3 rounded-2xl border border-border bg-card p-5"
+      style={{ width: 520 }}
+    >
+      <Text class="text-base font-semibold">Edit note</Text>
+      <Input
+        multiline
+        value={draft?.content ?? ""}
+        onChange={(event) => updateNoteDraft({ content: event.value })}
+        placeholder="Note text"
+        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+        style={{ minHeight: 160 }}
+      />
+      <View class="flex-row items-center gap-2">
+        <PressButton
+          label={draft?.pinned ? "Pinned" : "Not pinned"}
+          onPress={() => updateNoteDraft({ pinned: !(draft?.pinned ?? false) })}
+        />
+      </View>
+      <View class="flex-row justify-end gap-2">
+        <PressButton label="Cancel" onPress={cancelEditNote} />
+        <PressButton
+          label="Save"
+          primary
+          disabled={(draft?.content.trim().length ?? 0) === 0}
+          onPress={saveNoteEdit}
+        />
+      </View>
+    </Dialog>
+  );
+}
+
 function SkillsPanel() {
   return (
     <View class="flex-1 flex-col gap-2" style={{ minHeight: 0 }}>
@@ -787,72 +898,6 @@ function SkillsPanel() {
           </Text>
         </If>
       </Scroll>
-      <If when={skillDraft() !== null}>
-        <SkillEditor />
-      </If>
-    </View>
-  );
-}
-
-function SkillEditor() {
-  const draft = skillDraft();
-  if (draft === null) return null;
-  const isNew = draft.original === null;
-  return (
-    <View
-      class="flex-col gap-2 border-t border-border pt-2"
-      style={{ height: 300 }}
-    >
-      <View class="flex-row items-center justify-between">
-        <Text class="text-sm font-semibold">
-          {isNew ? "New skill" : draft.original}
-        </Text>
-        <PressButton label="Cancel" onPress={closeSkillEditor} />
-      </View>
-      <Input
-        value={draft.name}
-        readonly={!isNew}
-        onChange={(event) => updateSkillDraft({ name: event.value })}
-        placeholder="name"
-        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-      />
-      <View class="flex-row gap-2">
-        <Input
-          value={draft.description}
-          onChange={(event) => updateSkillDraft({ description: event.value })}
-          placeholder="description"
-          class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
-        />
-        <Input
-          value={draft.tags}
-          onChange={(event) => updateSkillDraft({ tags: event.value })}
-          placeholder="tags"
-          class="w-32 rounded-md border border-border bg-background px-3 py-2 text-sm"
-        />
-      </View>
-      <Input
-        multiline
-        value={draft.body}
-        onChange={(event) => updateSkillDraft({ body: event.value })}
-        placeholder="skill body (Markdown)"
-        class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-        style={{ flex: 1, minHeight: 80 }}
-      />
-      <View class="flex-row gap-2">
-        <PressButton
-          label="Save"
-          primary
-          disabled={draft.name.trim().length === 0}
-          onPress={saveSkill}
-        />
-        <If when={!isNew}>
-          <PressButton
-            label="Delete"
-            danger
-            onPress={() => deleteSkill(draft.original as string)}
-          />
-        </If>
-      </View>
     </View>
   );
 }
@@ -897,33 +942,6 @@ function NotesPanel() {
 
 function NoteItem(props: { note: NoteRow }) {
   const note = props.note;
-  const editing = noteEditing();
-  if (editing !== null && editing.id === note.id) {
-    return (
-      <View class="rounded-md border border-border px-3 py-2 gap-2">
-        <Input
-          multiline
-          value={editing.content}
-          onChange={(event) => updateNoteDraft({ content: event.value })}
-          class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-          style={{ minHeight: 80 }}
-        />
-        <View class="flex-row items-center gap-2">
-          <PressButton
-            label={editing.pinned ? "Pinned" : "Not pinned"}
-            onPress={() => updateNoteDraft({ pinned: !editing.pinned })}
-          />
-          <PressButton
-            label="Save"
-            primary
-            disabled={editing.content.trim().length === 0}
-            onPress={saveNoteEdit}
-          />
-          <PressButton label="Cancel" onPress={cancelEditNote} />
-        </View>
-      </View>
-    );
-  }
   return (
     <View class="rounded-md border border-border px-3 py-2 gap-1">
       <Text class="text-xs">
@@ -935,12 +953,13 @@ function NoteItem(props: { note: NoteRow }) {
           {note.tags || "memory"} · {formatTime(note.updated_at)}
         </Text>
         <View class="flex-row gap-2">
-          <View onPress={() => editNote(note)}>
-            <Text class="text-xs text-primary">edit</Text>
-          </View>
-          <View onPress={() => deleteNote(note.id)}>
-            <Text class="text-xs text-red-500">delete</Text>
-          </View>
+          <PressButton small label="Edit" onPress={() => editNote(note)} />
+          <PressButton
+            small
+            label="Delete"
+            danger
+            onPress={() => deleteNote(note.id)}
+          />
         </View>
       </View>
     </View>
@@ -1078,14 +1097,18 @@ function PressButton(props: {
   primary?: boolean;
   danger?: boolean;
   disabled?: boolean;
+  small?: boolean;
 }) {
   const primary = props.primary === true;
   const danger = props.danger === true;
   const disabled = props.disabled === true;
+  const small = props.small === true;
   return (
     <View
-      class="rounded-md px-3 py-2 items-center justify-center"
+      class="rounded-md items-center justify-center"
       classList={{
+        "px-3 py-2": !small,
+        "px-2 py-1": small,
         "bg-primary": primary,
         "bg-red-600": danger,
         "border border-border": !primary && !danger,

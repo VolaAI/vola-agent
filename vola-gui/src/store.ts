@@ -321,7 +321,6 @@ function handle(raw: string) {
       showToast(message.data.created ? "skill created" : "skill updated");
       send({ type: "skills" });
       send({ type: "stats" });
-      send({ type: "skill", name: message.data.name });
       break;
     case "skill_deleted":
       showToast(message.data.removed ? "skill deleted" : "skill not found");
@@ -715,15 +714,32 @@ export function loadModels() {
   send({ type: "models" });
 }
 
-export function addNote() {
+export async function addNote() {
   const text = noteDraft().trim();
   if (!text) return;
+  const { action } = await AlertDialog.show({
+    title: "Save this note?",
+    description: "It is added to long-term memory.",
+    actions: [
+      { label: "Cancel", role: "cancel", id: "cancel" },
+      { label: "Save", role: "default", id: "save" },
+    ],
+  });
+  if (action !== "save") return;
   send({ type: "add_note", content: text, pinned: notePinned() });
   noteDraft.set("");
 }
 
-export function deleteNote(id: number) {
-  send({ type: "delete_note", id });
+export async function deleteNote(id: number) {
+  const { action } = await AlertDialog.show({
+    title: "Delete this note?",
+    description: "It is removed from long-term memory. This cannot be undone.",
+    actions: [
+      { label: "Cancel", role: "cancel", id: "cancel" },
+      { label: "Delete", role: "destructive", id: "delete" },
+    ],
+  });
+  if (action === "delete") send({ type: "delete_note", id });
 }
 
 export function compressHistory() {
@@ -755,7 +771,7 @@ export function closeSkillEditor() {
   skillDraft.set(null);
 }
 
-export function saveSkill() {
+export async function saveSkill() {
   const draft = skillDraft();
   if (!draft) return;
   const name = draft.name.trim();
@@ -763,6 +779,15 @@ export function saveSkill() {
     showToast("the skill needs a name");
     return;
   }
+  const { action } = await AlertDialog.show({
+    title: draft.original === null ? "Create this skill?" : "Save this skill?",
+    description: `"${name}" is written to the skill library.`,
+    actions: [
+      { label: "Cancel", role: "cancel", id: "cancel" },
+      { label: "Save", role: "default", id: "save" },
+    ],
+  });
+  if (action !== "save") return;
   send({
     type: "save_skill",
     name,
@@ -770,6 +795,7 @@ export function saveSkill() {
     tags: draft.tags.trim(),
     body: draft.body,
   });
+  skillDraft.set(null);
 }
 
 export async function deleteSkill(name: string) {
@@ -796,11 +822,20 @@ export function cancelEditNote() {
   noteEditing.set(null);
 }
 
-export function saveNoteEdit() {
+export async function saveNoteEdit() {
   const draft = noteEditing();
   if (!draft) return;
   const content = draft.content.trim();
   if (!content) return;
+  const { action } = await AlertDialog.show({
+    title: "Save this note?",
+    description: "The note is updated in long-term memory.",
+    actions: [
+      { label: "Cancel", role: "cancel", id: "cancel" },
+      { label: "Save", role: "default", id: "save" },
+    ],
+  });
+  if (action !== "save") return;
   send({ type: "update_note", id: draft.id, content, pinned: draft.pinned });
   noteEditing.set(null);
 }
