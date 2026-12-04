@@ -52,14 +52,15 @@ itself and goes straight to the chat when it connects, showing a spinner while i
 nothing answers it falls back to the connection screen, where **Connect** retries. It opens the
 first session (pinned first, then most recent) and only creates a new one when none exist.
 
-The GUI supports chat with live tool cards and token/context progress, cancel/stop,
-sessions (new, resume with a loading spinner, rename, pin to top, delete with a confirmation
-dialog, history; each session's "⋯" menu and right-click context menu offer the same actions),
-model switching and listing, model-provider errors, compaction (the header's "⋯" menu holds
-Compress and Refresh), the skill library (create, edit and delete skills), long-term memory
-(add, edit and delete notes), the tool list, and the same slash commands as the TUI (`/help`,
-`/model`, `/session`, `/skill`, `/script`, `/memory`, `/history`, `/reload`). Tab completes
-commands and subcommands.
+The GUI supports a frameless window with a custom title bar (drag it to move the window;
+minimize, maximize/restore and close icons at the top right), chat with live tool cards and
+token/context progress, cancel/stop, sessions (new, resume with a loading spinner, rename, pin
+to top, delete with a confirmation dialog, history; each session's "⋯" menu and right-click
+context menu offer the same actions), model switching and listing, model-provider errors,
+compaction (the header's "⋯" menu holds Compress and Refresh), the skill library (create, edit
+and delete skills), long-term memory (add, edit and delete notes), the tool list, and the same
+slash commands as the TUI (`/help`, `/model`, `/session`, `/skill`, `/script`, `/memory`,
+`/history`, `/reload`). Tab completes commands and subcommands.
 
 ### WebSocket protocol
 

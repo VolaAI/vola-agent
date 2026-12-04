@@ -33,6 +33,8 @@ nsh.json                     app metadata, theme, the path dependency on ext/
 
 ## Features
 
+- Frameless window with a custom title bar: drag it to move the window, double-click to
+  maximize, and use the top-right icons to minimize, maximize/restore and close.
 - Chat with streamed turn progress: rounds, context size, prompt/output tokens.
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
 - Sessions: new, resume (with a spinner while the history loads), message history and
