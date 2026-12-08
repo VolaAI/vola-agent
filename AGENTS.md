@@ -167,7 +167,8 @@ the `load_from` mapping and defaults, `config.json`, `README.md`, and a parsing/
   `command_result` and an optional `session` message. The GUI's console below the composer
   is separate from those commands: it runs a local shell through the Rust
   `ShellSession`/`nshm` extension (its stdin written line by line, stdout and stderr polled
-  into a log); the status bar's right icon toggles it (`commandOpen`, off by default).
+  into a log; its top edge resizes it like the composer's); the status bar's right icon
+  toggles it (`commandOpen`, off by default).
 - Command completion is `commands::complete` (command names and subcommands). The GUI sends
   `complete` and applies `completions` on Tab (the capture rule sits on the view around the
   `Input`, since a native input owns its own keys); the TUI expands a Tab when the line is

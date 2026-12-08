@@ -326,7 +326,7 @@ export function Composer() {
         class="items-center justify-center"
         style={{
           position: "absolute",
-          top: -3,
+          top: -5,
           left: "50%",
           marginLeft: -30,
           width: 60,

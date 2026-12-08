@@ -128,6 +128,7 @@ export const zhCN: Record<TranslationKey, string> = {
   "console.clear": "清空",
   "console.placeholder": "输入命令后按 Enter",
   "console.hint": "命令在 shell 中执行，输出显示在这里。",
+  "console.resize": "拖动调整终端高度",
 
   "rename.title": "重命名会话",
   "rename.placeholder": "会话标题",

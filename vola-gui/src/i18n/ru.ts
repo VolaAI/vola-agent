@@ -130,6 +130,7 @@ export const ru: Record<TranslationKey, string> = {
   "console.clear": "Очистить",
   "console.placeholder": "Введите команду и нажмите Enter",
   "console.hint": "Команды выполняются в оболочке; вывод появляется здесь.",
+  "console.resize": "Перетащите, чтобы изменить высоту консоли",
 
   "rename.title": "Переименовать сеанс",
   "rename.placeholder": "Название сеанса",

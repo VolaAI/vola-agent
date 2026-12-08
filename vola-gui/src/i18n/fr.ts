@@ -132,6 +132,7 @@ export const fr: Record<TranslationKey, string> = {
   "console.clear": "Effacer",
   "console.placeholder": "Tapez une commande puis Entrée",
   "console.hint": "Les commandes s'exécutent dans un shell ; la sortie s'affiche ici.",
+  "console.resize": "Glisser pour redimensionner la console",
 
   "rename.title": "Renommer la session",
   "rename.placeholder": "Titre de la session",

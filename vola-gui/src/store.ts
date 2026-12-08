@@ -93,6 +93,8 @@ export const sidebarVisible = signal(true);
 export const sidebarWidth = signal(256);
 /** The composer's height, dragged on its top handle. */
 export const composerHeight = signal(72);
+/** The console's height, dragged on its top handle. */
+export const consoleHeight = signal(220);
 /** The command line below the composer shows. */
 export const commandOpen = signal(false);
 

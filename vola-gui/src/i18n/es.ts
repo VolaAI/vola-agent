@@ -131,6 +131,7 @@ export const es: Record<TranslationKey, string> = {
   "console.clear": "Limpiar",
   "console.placeholder": "Escribe un comando y pulsa Enter",
   "console.hint": "Los comandos se ejecutan en un shell; la salida aparece aquí.",
+  "console.resize": "Arrastra para cambiar la altura de la consola",
 
   "rename.title": "Renombrar sesión",
   "rename.placeholder": "Título de la sesión",

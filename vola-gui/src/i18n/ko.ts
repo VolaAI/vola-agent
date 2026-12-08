@@ -128,6 +128,7 @@ export const ko: Record<TranslationKey, string> = {
   "console.clear": "지우기",
   "console.placeholder": "명령을 입력하고 Enter",
   "console.hint": "명령은 셸에서 실행되고 출력이 여기에 표시됩니다.",
+  "console.resize": "끌어서 콘솔 높이 조절",
 
   "rename.title": "세션 이름 변경",
   "rename.placeholder": "세션 제목",

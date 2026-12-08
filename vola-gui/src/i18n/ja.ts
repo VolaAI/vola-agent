@@ -129,6 +129,7 @@ export const ja: Record<TranslationKey, string> = {
   "console.clear": "クリア",
   "console.placeholder": "コマンドを入力して Enter",
   "console.hint": "コマンドはシェルで実行され、出力がここに表示されます。",
+  "console.resize": "ドラッグしてコンソールの高さを変更",
 
   "rename.title": "セッション名を変更",
   "rename.placeholder": "セッション名",

@@ -129,6 +129,7 @@ export const en = {
   "console.clear": "Clear",
   "console.placeholder": "Type a command and press Enter",
   "console.hint": "Commands run in the shell; output appears here.",
+  "console.resize": "Drag to resize the console",
 
   "rename.title": "Rename session",
   "rename.placeholder": "Session title",

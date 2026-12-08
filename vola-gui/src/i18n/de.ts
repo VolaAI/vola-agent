@@ -132,6 +132,7 @@ export const de: Record<TranslationKey, string> = {
   "console.clear": "Leeren",
   "console.placeholder": "Befehl eingeben und Enter drücken",
   "console.hint": "Befehle laufen in einer Shell; die Ausgabe erscheint hier.",
+  "console.resize": "Zum Ändern der Konsolenhöhe ziehen",
 
   "rename.title": "Sitzung umbenennen",
   "rename.placeholder": "Sitzungstitel",

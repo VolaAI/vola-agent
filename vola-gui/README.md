@@ -61,7 +61,8 @@ nsh.json                     app metadata, theme, the path dependency on ext/
 - Chat with streamed turn progress: rounds, context size, prompt/output tokens.
   The composer's top edge drags to change its height (its handle shows on hover). Below it,
   a console (hidden until the status bar's right icon opens it) runs an interactive shell:
-  commands go to its stdin and its stdout/stderr streams into the log above the input.
+  commands go to its stdin and its stdout/stderr streams into the log above the input. Its
+  top edge drags to resize it, with the same hover handle as the composer.
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
 - Sessions: new, resume (with a spinner while the history loads), message history and
   compaction summaries. Rename, pin and delete from each session's "⋯" menu or its
