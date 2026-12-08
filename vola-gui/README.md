@@ -38,13 +38,16 @@ src/ui/                      screens and components:
   screens.tsx                connecting and connection screens
   shell.tsx                  the chat shell (resizable sidebar, chat, status bar)
   sidebar.tsx                session list and settings gear
-  status-bar.tsx             the bottom status bar and its sidebar toggle
+  status-bar.tsx             the bottom status bar, its toggles and counters
   chat.tsx                   header, transcript and composer
+  console.tsx                the shell console below the composer
   settings.tsx               settings modal and its tabs
   editors.tsx                skill and note editor dialogs
   dialogs.tsx                rename-session dialog
   primitives.tsx             spinner and button
-ext/vola-gui-native/         the app's Rust: `CoreServer` starts/stops `vola-agent serve`
+ext/vola-gui-native/         the app's Rust: `CoreServer` starts/stops `vola-agent serve`,
+                             `ShellSession` backs the console, `SettingsFile` reads/writes
+                             `settings.json`
 nsh.json                     app metadata, theme, the path dependency on ext/
 ```
 
@@ -56,8 +59,9 @@ nsh.json                     app metadata, theme, the path dependency on ext/
   bottom-left button hides or shows it. The bar also shows the connection state, model,
   context usage, the active session and the session/tool counts.
 - Chat with streamed turn progress: rounds, context size, prompt/output tokens.
-  The composer's top edge drags to change its height. Below it, a command line runs shell
-  commands (typed as-is) or slash commands; the status bar's right icon shows or hides it.
+  The composer's top edge drags to change its height (its handle shows on hover). Below it,
+  a console (hidden until the status bar's right icon opens it) runs an interactive shell:
+  commands go to its stdin and its stdout/stderr streams into the log above the input.
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
 - Sessions: new, resume (with a spinner while the history loads), message history and
   compaction summaries. Rename, pin and delete from each session's "⋯" menu or its

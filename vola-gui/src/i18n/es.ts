@@ -125,10 +125,12 @@ export const es: Record<TranslationKey, string> = {
   "chat.stop": "Detener",
 
   "composer.resize": "Arrastra para cambiar la altura del campo",
-  "command.placeholder": "Ejecuta un comando de shell o escribe un /comando",
-  "command.run": "Ejecutar",
   "command.show": "Mostrar línea de comandos",
   "command.hide": "Ocultar línea de comandos",
+  "console.title": "CONSOLA",
+  "console.clear": "Limpiar",
+  "console.placeholder": "Escribe un comando y pulsa Enter",
+  "console.hint": "Los comandos se ejecutan en un shell; la salida aparece aquí.",
 
   "rename.title": "Renombrar sesión",
   "rename.placeholder": "Título de la sesión",

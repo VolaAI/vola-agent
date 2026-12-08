@@ -123,10 +123,12 @@ export const en = {
   "chat.stop": "Stop",
 
   "composer.resize": "Drag to resize the input",
-  "command.placeholder": "Run a shell command, or type a /command",
-  "command.run": "Run",
   "command.show": "Show command line",
   "command.hide": "Hide command line",
+  "console.title": "CONSOLE",
+  "console.clear": "Clear",
+  "console.placeholder": "Type a command and press Enter",
+  "console.hint": "Commands run in the shell; output appears here.",
 
   "rename.title": "Rename session",
   "rename.placeholder": "Session title",

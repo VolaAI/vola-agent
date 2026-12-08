@@ -123,10 +123,12 @@ export const ja: Record<TranslationKey, string> = {
   "chat.stop": "停止",
 
   "composer.resize": "ドラッグして入力欄の高さを変更",
-  "command.placeholder": "シェルコマンドを実行、または /コマンドを入力",
-  "command.run": "実行",
   "command.show": "コマンドラインを表示",
   "command.hide": "コマンドラインを隠す",
+  "console.title": "コンソール",
+  "console.clear": "クリア",
+  "console.placeholder": "コマンドを入力して Enter",
+  "console.hint": "コマンドはシェルで実行され、出力がここに表示されます。",
 
   "rename.title": "セッション名を変更",
   "rename.placeholder": "セッション名",

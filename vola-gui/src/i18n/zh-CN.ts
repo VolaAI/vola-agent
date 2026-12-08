@@ -122,10 +122,12 @@ export const zhCN: Record<TranslationKey, string> = {
   "chat.stop": "停止",
 
   "composer.resize": "拖动调整输入框高度",
-  "command.placeholder": "输入 shell 命令，或输入 /命令",
-  "command.run": "运行",
   "command.show": "显示命令行",
   "command.hide": "隐藏命令行",
+  "console.title": "终端",
+  "console.clear": "清空",
+  "console.placeholder": "输入命令后按 Enter",
+  "console.hint": "命令在 shell 中执行，输出显示在这里。",
 
   "rename.title": "重命名会话",
   "rename.placeholder": "会话标题",

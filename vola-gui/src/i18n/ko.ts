@@ -122,10 +122,12 @@ export const ko: Record<TranslationKey, string> = {
   "chat.stop": "중지",
 
   "composer.resize": "끌어서 입력란 높이 조절",
-  "command.placeholder": "셸 명령을 실행하거나 /명령을 입력하세요",
-  "command.run": "실행",
   "command.show": "명령줄 표시",
   "command.hide": "명령줄 숨기기",
+  "console.title": "콘솔",
+  "console.clear": "지우기",
+  "console.placeholder": "명령을 입력하고 Enter",
+  "console.hint": "명령은 셸에서 실행되고 출력이 여기에 표시됩니다.",
 
   "rename.title": "세션 이름 변경",
   "rename.placeholder": "세션 제목",

@@ -94,9 +94,7 @@ export const sidebarWidth = signal(256);
 /** The composer's height, dragged on its top handle. */
 export const composerHeight = signal(72);
 /** The command line below the composer shows. */
-export const commandOpen = signal(true);
-/** What the command line holds, before it runs. */
-export const commandLine = signal("");
+export const commandOpen = signal(false);
 
 export function toggleSidebar() {
   sidebarVisible.update((visible) => !visible);
@@ -104,14 +102,6 @@ export function toggleSidebar() {
 
 export function toggleCommandLine() {
   commandOpen.update((open) => !open);
-}
-
-/** Runs the command line: a slash command as is, anything else as `/! …`. */
-export function runCommandLine() {
-  const raw = commandLine().trim();
-  if (!raw) return;
-  commandLine.set("");
-  send({ type: "command", line: raw.startsWith("/") ? raw : "/! " + raw });
 }
 
 // ---------- settings ----------

@@ -126,10 +126,12 @@ export const de: Record<TranslationKey, string> = {
   "chat.stop": "Stoppen",
 
   "composer.resize": "Zum Ändern der Feldhöhe ziehen",
-  "command.placeholder": "Einen Shell-Befehl ausführen oder /Befehl eingeben",
-  "command.run": "Ausführen",
   "command.show": "Befehlszeile anzeigen",
   "command.hide": "Befehlszeile ausblenden",
+  "console.title": "KONSOLE",
+  "console.clear": "Leeren",
+  "console.placeholder": "Befehl eingeben und Enter drücken",
+  "console.hint": "Befehle laufen in einer Shell; die Ausgabe erscheint hier.",
 
   "rename.title": "Sitzung umbenennen",
   "rename.placeholder": "Sitzungstitel",

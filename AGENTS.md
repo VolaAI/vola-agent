@@ -51,9 +51,11 @@ vola-gui/src/appearance.ts  theme tokens, the theme color and its dark shade
 vola-gui/src/i18n/        translations (en, zh-CN, ja, ko, fr, de, es, ru) and `tr`
 vola-gui/settings.json    GUI settings (JSONC): appearance, language, tray
 vola-gui/src/ui/          screens and components (index, title-bar, screens, shell,
-                          sidebar, status-bar, chat, settings, editors, dialogs,
-                          primitives)
-vola-gui/ext/vola-gui-native/  Rust nshm crate: `CoreServer` launches `vola-agent serve`
+                          sidebar, status-bar, chat, console, settings, editors,
+                          dialogs, primitives)
+vola-gui/ext/vola-gui-native/  Rust nshm crate: `CoreServer` launches `vola-agent serve`,
+                          `ShellSession` backs the console, `SettingsFile` reads/writes
+                          `settings.json`
 agent/SYSTEM.md           default system prompt
 agent/MEMORY.md           default compaction prompt (formerly PROMPT_INIT.md)
 agent/skills/SKILL.md     skill library manager page
@@ -162,9 +164,10 @@ the `load_from` mapping and defaults, `config.json`, `README.md`, and a parsing/
   `/help`, `/model`, `/session`, `/skill`, `/script`, `/memory`, `/history`, `/reload` (plus
   `/compress`, `/ctx`, `/tools`, `/db`, `/!`, `/clear`, `/exit`). `CommandOutput` carries the
   text plus `quit`/`clear`/`reloaded`/`session_changed` flags; the server maps them to
-  `command_result` and an optional `session` message. The GUI's command line below the
-  composer sends slash commands as they are and anything else as `/! …`; the status bar's
-  right icon toggles it (`commandOpen`).
+  `command_result` and an optional `session` message. The GUI's console below the composer
+  is separate from those commands: it runs a local shell through the Rust
+  `ShellSession`/`nshm` extension (its stdin written line by line, stdout and stderr polled
+  into a log); the status bar's right icon toggles it (`commandOpen`, off by default).
 - Command completion is `commands::complete` (command names and subcommands). The GUI sends
   `complete` and applies `completions` on Tab (the capture rule sits on the view around the
   `Input`, since a native input owns its own keys); the TUI expands a Tab when the line is

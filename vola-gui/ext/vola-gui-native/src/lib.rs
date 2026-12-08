@@ -1,7 +1,10 @@
 //! Native helpers for the Vola GUI: start and stop the `vola-agent serve` core.
 
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread;
 
 use nsh_core::prelude::*;
 
@@ -10,6 +13,7 @@ use nsh_core::prelude::*;
 fn native(registry: &mut Registry) {
     registry.class::<CoreServer>();
     registry.class::<SettingsFile>();
+    registry.class::<ShellSession>();
 }
 
 /// Starts the vola core server as a child process.
@@ -87,6 +91,134 @@ impl CoreServer {
         match self.child.as_mut() {
             Some(child) => matches!(child.try_wait(), Ok(None)),
             None => false,
+        }
+    }
+}
+
+/// A shell in the console: commands on its stdin, output streamed back.
+#[class]
+pub struct ShellSession {
+    child: Option<Child>,
+    stdin: Option<std::process::ChildStdin>,
+    output: Arc<Mutex<String>>,
+}
+
+#[class]
+impl ShellSession {
+    /// A session that has started no shell yet.
+    pub fn new() -> Self {
+        ShellSession {
+            child: None,
+            stdin: None,
+            output: Arc::new(Mutex::new(String::new())),
+        }
+    }
+
+    /// Starts the platform shell in the workspace root; `""` on success,
+    /// else the error.
+    pub fn start(&mut self) -> String {
+        self.stop();
+        let root = workspace_root();
+        let mut command = if cfg!(windows) {
+            let mut command = Command::new("cmd.exe");
+            command.arg("/Q");
+            command
+        } else {
+            Command::new("sh")
+        };
+        command
+            .current_dir(&root)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
+        match command.spawn() {
+            Ok(mut child) => {
+                if let Some(stdout) = child.stdout.take() {
+                    let output = self.output.clone();
+                    thread::spawn(move || pump(stdout, output));
+                }
+                if let Some(stderr) = child.stderr.take() {
+                    let output = self.output.clone();
+                    thread::spawn(move || pump(stderr, output));
+                }
+                self.stdin = child.stdin.take();
+                self.child = Some(child);
+                if cfg!(windows) {
+                    // cmd.exe prints what comes after this as UTF-8.
+                    self.write("chcp 65001>nul\r\n".to_string());
+                }
+                String::new()
+            }
+            Err(error) => format!("failed to start the shell: {}", error),
+        }
+    }
+
+    /// Writes `text` to the shell's stdin; `""` on success, else the error.
+    pub fn write(&mut self, text: String) -> String {
+        match self.stdin.as_mut() {
+            Some(stdin) => match stdin.write_all(text.as_bytes()).and_then(|_| stdin.flush()) {
+                Ok(()) => String::new(),
+                Err(error) => error.to_string(),
+            },
+            None => "the shell is not running".to_string(),
+        }
+    }
+
+    /// The output collected since the last read (stdout and stderr).
+    pub fn read(&mut self) -> String {
+        match self.output.lock() {
+            Ok(mut output) => std::mem::take(&mut *output),
+            Err(_) => String::new(),
+        }
+    }
+
+    /// Whether the shell process is still running.
+    pub fn is_running(&mut self) -> bool {
+        match self.child.as_mut() {
+            Some(child) => matches!(child.try_wait(), Ok(None)),
+            None => false,
+        }
+    }
+
+    /// Stops the shell, if one is running.
+    pub fn stop(&mut self) {
+        self.stdin = None;
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+impl Drop for ShellSession {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Reads a shell's output line by line into `output` (never blocking the caller).
+fn pump(reader: impl std::io::Read, output: Arc<Mutex<String>>) {
+    let mut reader = BufReader::new(reader);
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        match reader.read_until(b'\n', &mut line) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {
+                let text = String::from_utf8_lossy(&line);
+                if let Ok(mut output) = output.lock() {
+                    output.push_str(&text);
+                    if output.len() > 200_000 {
+                        let cut = output.len() - 100_000;
+                        *output = output.split_off(cut);
+                    }
+                }
+            }
         }
     }
 }
