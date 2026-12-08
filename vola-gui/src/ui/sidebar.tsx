@@ -117,6 +117,7 @@ export function Sidebar() {
 
 function SessionItem(props: { session: () => SessionRow }) {
   const session = props.session;
+  const hovered = signal(false);
   // Rows fade and rise in as the list loads, instead of snapping into place.
   const motion = createMotion({ enter: "fadeInUp" });
   const menuItems = (): DesktopMenuItem[] => [
@@ -143,6 +144,8 @@ function SessionItem(props: { session: () => SessionRow }) {
         transform: dragging() ? [{ translateY: dragSession()?.offset ?? 0 }] : undefined,
       }}
       onLayout={(event) => sessionRowHeight.set(event.bounds.size.height)}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
       testID={"session-row-" + session().id}
     >
       <View
@@ -163,7 +166,15 @@ function SessionItem(props: { session: () => SessionRow }) {
       >
         <View
           class="items-center justify-center px-0.5"
-          style={{ width: 16, cursor: dragging() ? "grabbing" : "grab" }}
+          style={{
+            width: 16,
+            cursor: dragging() ? "grabbing" : "grab",
+            opacity: hovered() || dragging() ? 1 : 0,
+            transitionProperty: "opacity",
+            transitionDuration: 120,
+            transitionTimingFunction: "ease",
+          }}
+          focusStyle={{ opacity: 1 }}
           accessibilityLabel={tr("sidebar.reorder")}
           testID={"session-grip-" + session().id}
           onStartShouldSetResponder={() => true}

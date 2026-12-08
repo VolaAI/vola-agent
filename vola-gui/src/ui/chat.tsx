@@ -20,9 +20,12 @@ import {
   messages,
   model,
   numCtx,
+  openRename,
   preview,
   refresh,
   sendChat,
+  sessionId,
+  sessions,
   summary,
   toast,
   turn,
@@ -35,7 +38,28 @@ export function Header() {
   return (
     <View class="flex-row items-center gap-3 border-b border-border px-5 py-3">
       <View class="flex-1 flex-col" style={{ minWidth: 0 }}>
-        <Text class="text-sm font-semibold truncate">{activeTitle()}</Text>
+        <View
+          class="flex-row items-center gap-1 self-start rounded px-1"
+          style={{
+            marginLeft: -4,
+            maxWidth: "100%",
+            transitionProperty: "background-color",
+            transitionDuration: 150,
+            transitionTimingFunction: "ease",
+          }}
+          hoverStyle={{ backgroundColor: token("secondary") }}
+          activeStyle={{ opacity: 0.85 }}
+          tooltip={<Text class="text-xs">{tr("sidebar.rename")}</Text>}
+          onPress={() => {
+            const id = sessionId();
+            if (id === null) return;
+            const row = sessions().find((entry) => entry.id === id);
+            openRename(id, row?.title ?? "");
+          }}
+        >
+          <Text class="text-sm font-semibold truncate">{activeTitle()}</Text>
+          <Text class="text-xs text-muted-foreground">✎</Text>
+        </View>
         <Text class="text-xs text-muted-foreground">
           {model()} · {compact(numCtx())} {tr("chat.ctx")}
         </Text>

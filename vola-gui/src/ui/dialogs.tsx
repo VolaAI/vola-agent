@@ -13,6 +13,7 @@ export function RenameDialog() {
     <Dialog
       open={renameTarget() !== null}
       animation="fade"
+      testID="rename-dialog"
       onOpen={() => input?.focus()}
       onOpenChange={(event) => {
         if (!event.open) closeRename();
@@ -23,6 +24,7 @@ export function RenameDialog() {
       <Text class="text-base font-semibold">{tr("rename.title")}</Text>
       <Input
         ref={(node) => (input = node)}
+        testID="rename-input"
         value={renameDraft()}
         onChange={(event) => renameDraft.set(event.value)}
         onSubmit={() => submitRename()}

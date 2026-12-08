@@ -59,8 +59,10 @@ nsh.json                     app metadata, theme, the path dependency on ext/
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
 - Sessions: new, resume (with a spinner while the history loads), message history and
   compaction summaries. Rename, pin and delete from each session's "⋯" menu or its
-  right-click context menu; rows fade in and highlight smoothly. Drag the grip at a row's
-  left to reorder sessions; pinned sessions stay in their own group at the top.
+  right-click context menu; rows fade in and highlight smoothly. Hovering a row reveals the
+  grip at its left, which drags the session to reorder it; pinned sessions stay in their own
+  group at the top. Clicking the session title in the chat header opens the rename dialog
+  with the name as stored.
 - Model switching and model listing, with provider errors reported inline.
 - Settings modal: the gear at the bottom of the sidebar opens a modal whose left rail is
   ordered **Appearance**, **Agents** (skills, notes, tools), **LLM** (the model, core paths

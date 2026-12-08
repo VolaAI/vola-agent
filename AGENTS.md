@@ -174,11 +174,12 @@ the `load_from` mapping and defaults, `config.json`, `README.md`, and a parsing/
 - Sessions can be renamed (`rename_session`) and pinned to the top (`pin_session`); pinned
   sessions sort first. `sessions()` orders by `pinned DESC, sort_order ASC, updated_at DESC`:
   `sort_order` holds the user's drag order (new sessions and newly pinned ones go above their
-  group). The GUI drags a session by the grip at the row's left and sends `reorder_sessions`
-  with the visible ids; dragging stays inside the pinned or unpinned group. It also exposes
-  rename/pin/delete from each session's "⋯" menu and context menu (Rename / Pin to top /
-  Delete); the TUI shows a 📌 marker in `/session list`. Resuming a session shows a spinner in
-  the transcript until its `messages` reply arrives.
+  group). The GUI drags a session by the grip that shows when the row is hovered and sends
+  `reorder_sessions` with the visible ids; dragging stays inside the pinned or unpinned group.
+  It also exposes rename/pin/delete from each session's "⋯" menu and context menu (Rename /
+  Pin to top / Delete), and clicking the session title in the chat header opens rename. The
+  TUI shows a 📌 marker in `/session list`. Resuming a session shows a spinner in the
+  transcript until its `messages` reply arrives.
 - Loop guards: round limit (`max_rounds`, default 8), consecutive tool-error limit (default 3),
   and the same tool call repeated twice is rejected as a loop.
 - `run_cmd` blocks dangerous commands unless `VOLA_AGENT_ALLOW_DANGEROUS=1`; output is truncated
