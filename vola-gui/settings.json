@@ -1,0 +1,9 @@
+// Vola GUI settings (JSONC: comments and trailing commas are allowed).
+{
+  "appearance": {
+    "mode": "system",
+    "color": "#059669"
+  },
+  "language": "en",
+  "tray": true
+}

@@ -1,7 +1,8 @@
 import { expect, open, test } from "nsh/test";
 import { token } from "nsh";
-import { setLightAccent } from "./src/appearance";
-import { setLocaleChoice, tr } from "./src/i18n";
+import { SettingsFile } from "vola-gui-native";
+import { tr } from "./src/i18n";
+import { parseJsonc, setLocaleChoice, setThemeColor } from "./src/settings";
 import {
   connection,
   loadingSession,
@@ -57,10 +58,34 @@ test("switches the interface language", () => {
 });
 
 test("applies the chosen theme color", () => {
-  setLightAccent("blue");
+  setThemeColor("#2563eb");
   expect(token("primary")).toBe("#2563ebff");
-  setLightAccent("indigo");
+  setThemeColor("#4f46e5");
   expect(token("primary")).toBe("#4f46e5ff");
+});
+
+test("parses JSONC settings", () => {
+  const parsed = parseJsonc(`
+    // the appearance
+    {
+      "appearance": { "mode": "dark", /* inline */ "color": "#2563eb" },
+      "language": "ja",
+      "tray": true,
+    }
+  `);
+  expect(parsed).toEqual({
+    appearance: { mode: "dark", color: "#2563eb" },
+    language: "ja",
+    tray: true,
+  });
+});
+
+test("reads settings.json through the native bridge", () => {
+  const file = new SettingsFile();
+  const text = file.read();
+  file.dispose();
+  expect(text).toContain('"appearance"');
+  expect(text).toContain('"tray"');
 });
 
 test("shows the connection screen when no core is reachable", async () => {
@@ -76,7 +101,7 @@ test("shows the connection screen when no core is reachable", async () => {
 
 test("restores the saved language on start", async () => {
   const app = await open("./App.tsx", {
-    storage: { "vola.locale": "zh-CN" },
+    storage: { "vola.settings": JSON.stringify({ language: "zh-CN" }) },
   });
   await app.waitFor("text:连接");
   const texts = app.texts();

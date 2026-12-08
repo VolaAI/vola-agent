@@ -67,9 +67,9 @@ slash commands as the TUI (`/help`, `/model`, `/session`, `/skill`, `/script`, `
 One JSON object per text frame. Client requests carry `type` and fields; server replies
 carry `type` and, when they have one, a `data` payload:
 
-| Direction  | Messages                                                                                                                                                                                                                                               |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GUI → core | `status`, `sessions`, `messages`, `new_session`, `resume`, `delete_session`, `rename_session`, `pin_session`, `chat`, `cancel`, `set_model`, `models`, `skills`, `skill`, `save_skill`, `delete_skill`, `notes`, `add_note`, `update_note`, `delete_note`, `compress`, `tools`, `stats`, `command`, `complete` |
+| Direction  | Messages                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GUI → core | `status`, `sessions`, `messages`, `new_session`, `resume`, `delete_session`, `rename_session`, `pin_session`, `chat`, `cancel`, `set_model`, `models`, `skills`, `skill`, `save_skill`, `delete_skill`, `notes`, `add_note`, `update_note`, `delete_note`, `compress`, `tools`, `stats`, `command`, `complete`                                                                                  |
 | core → GUI | `ready`, `status`, `sessions`, `messages`, `session`, `session_deleted`, `session_renamed`, `session_pinned`, `model`, `models`, `skills`, `skill`, `skill_saved`, `skill_deleted`, `notes`, `note`, `note_updated`, `deleted`, `compressed`, `tools`, `stats`, `command_result`, `completions`, `turn_started`, `progress`, `tool_call`, `tool_result`, `notice`, `turn_done`, `error`, `pong` |
 
 A turn streams `turn_started` → `progress` / `tool_call` / `tool_result` / `notice` →
@@ -78,18 +78,18 @@ its next safe point and still pairs every `tool_calls` message with a result.
 
 ## Capabilities
 
-| Capability         | Implementation                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| System prompt      | `agent/SYSTEM.md` (change with `--prompt`/`VOLA_AGENT_PROMPT`); at runtime it is combined with runtime facts, the skill and script indexes, pinned memories and a history summary                                                                                                                                                                                                                      |
-| Compaction prompt  | `agent/MEMORY.md` (`--summarizer`/`VOLA_AGENT_SUMMARIZER`; read once at startup, falls back to the built-in default when missing or blank)                                                                                                                                                                                                                                                                    |
-| Tool calling       | Sends JSON Schemas for 16 tools to the model; parses `message.tool_calls`, and also accepts the XML `<tool_call>` fallback written into the content; normalizes argument names (`command`/`cmdline` → `cmd`)                                                                                                                                                                                                  |
-| Command execution  | `run_cmd`: timeout (60s by default, per-call `timeout_secs`), non-zero exit codes are not fatal, long output is truncated from the head and tail, dangerous commands are blocklisted (`VOLA_AGENT_ALLOW_DANGEROUS=1` bypasses it)                                                                                                                                                                             |
-| File operations    | `read_file` / `write_file` / `list_dir`; paths resolve against the working directory                                                                                                                                                                                                                                                                                                                          |
+| Capability         | Implementation                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| System prompt      | `agent/SYSTEM.md` (change with `--prompt`/`VOLA_AGENT_PROMPT`); at runtime it is combined with runtime facts, the skill and script indexes, pinned memories and a history summary                                                                                                                                                                                                                                                                                                           |
+| Compaction prompt  | `agent/MEMORY.md` (`--summarizer`/`VOLA_AGENT_SUMMARIZER`; read once at startup, falls back to the built-in default when missing or blank)                                                                                                                                                                                                                                                                                                                                                  |
+| Tool calling       | Sends JSON Schemas for 16 tools to the model; parses `message.tool_calls`, and also accepts the XML `<tool_call>` fallback written into the content; normalizes argument names (`command`/`cmdline` → `cmd`)                                                                                                                                                                                                                                                                                |
+| Command execution  | `run_cmd`: timeout (60s by default, per-call `timeout_secs`), non-zero exit codes are not fatal, long output is truncated from the head and tail, dangerous commands are blocklisted (`VOLA_AGENT_ALLOW_DANGEROUS=1` bypasses it)                                                                                                                                                                                                                                                           |
+| File operations    | `read_file` / `write_file` / `list_dir`; paths resolve against the working directory                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Skills             | `agent/skills/SKILL.md` is the library manager page (conventions for adding, updating, refactoring and retiring skills); the real skills live in `agent/skills/references/*.md` (YAML frontmatter) and are the source of truth, while the DB only indexes them and counts usage; `skill_list` / `skill_view` / `skill_save` / `skill_delete` let the model query, add, rewrite and retire its own skills (new skills are written into `references/` automatically; `SKILL.md` is protected) |
-| Scripts            | Executable files in the scripts directory (by default `scripts/` next to `SYSTEM.md`). Metadata lives in a `# --- vola-script ---` comment block; `INDEX.md` is generated from it. `script_list` / `script_view` / `script_save` / `script_delete` manage the library, and `script_run` picks the interpreter from the extension (`.py`, `.sh`, `.ps1`, `.js`, ...) and runs it with the same timeout/output handling as `run_cmd` |
-| Memory             | SQLite `agent/data/memory.db`: `messages` stores sessions, `notes` stores long-term memory (pinnable, pinned notes are injected into the system prompt on every turn), `summaries` stores compaction summaries, and `skills` stores the index                                                                                                                                                                 |
-| Context compaction | When the context exceeds `budget_chars` (default `num_ctx × 2` characters), earlier messages are folded into a ≤700-word summary written back to the DB; the cut point never splits an assistant/tool pair; `/compress` triggers it manually                                                                                                                                                                  |
-| Loop protection    | Round limit (default 8), consecutive tool-error limit (default 3), and the same call repeated twice is treated as a loop                                                                                                                                                                                                                                                                                      |
+| Scripts            | Executable files in the scripts directory (by default `scripts/` next to `SYSTEM.md`). Metadata lives in a `# --- vola-script ---` comment block; `INDEX.md` is generated from it. `script_list` / `script_view` / `script_save` / `script_delete` manage the library, and `script_run` picks the interpreter from the extension (`.py`, `.sh`, `.ps1`, `.js`, ...) and runs it with the same timeout/output handling as `run_cmd`                                                          |
+| Memory             | SQLite `agent/data/memory.db`: `messages` stores sessions, `notes` stores long-term memory (pinnable, pinned notes are injected into the system prompt on every turn), `summaries` stores compaction summaries, and `skills` stores the index                                                                                                                                                                                                                                               |
+| Context compaction | When the context exceeds `budget_chars` (default `num_ctx × 2` characters), earlier messages are folded into a ≤700-word summary written back to the DB; the cut point never splits an assistant/tool pair; `/compress` triggers it manually                                                                                                                                                                                                                                                |
+| Loop protection    | Round limit (default 8), consecutive tool-error limit (default 3), and the same call repeated twice is treated as a loop                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Commands
 
@@ -178,69 +178,3 @@ Provider `config` accepts `url`, `model`, `num_ctx`, `temperature`, `keep_alive`
 Priority: command line > `config.json` > environment variables > built-in defaults.
 
 Environment variables (effective only when `config.json` does not set the key): `VOLA_AGENT_CONFIG ASSETS SCRIPTS SKILLS PROMPT SUMMARIZER DB HOME URL MODEL NUM_CTX TEMPERATURE KEEP_ALIVE API_KEY BUDGET CMD_TIMEOUT OUTPUT_LIMIT MAX_ROUNDS MAX_TOOL_ERRORS REQUEST_TIMEOUT VERBOSE ALLOW_DANGEROUS SHELL BASH UTC_OFFSET`, plus `OLLAMA_HOST`, `OPENAI_API_KEY` and `DEEPSEEK_API_KEY`.
-
-## Implementation notes (gotchas)
-
-- **Never feed `thinking`/`reasoning` back**: reasoning stays on the provider side; only `content` and tool calls go into history, otherwise the next turn contaminates itself.
-- **Tool-call ids**: assistant `tool_calls` and their tool results keep a matching `tool_call_id` (required by OpenAI-compatible APIs; ids are generated when a server omits them).
-- **XML fallback**: small models occasionally write `<tool_call>{"name":...}</tool_call>` into the content instead of the `tool_calls` field; the parser accepts both paths.
-- **Argument name normalization**: models often send `command` / `cmdline` / `shell_cmd`; all are mapped to `cmd`.
-- **Empty-reply fallback**: when the model only calls tools and gives no conclusion, the client re-asks once with tools disabled; if that is still empty, it returns the raw tool results instead of showing "(the model produced no output)".
-- **Compaction cut point**: cut only before a `user` message, so an assistant `tool_calls` message is never separated from the `tool` results that follow it (Ollama would answer with a 400).
-- **Windows console encoding**: on startup the REPL switches the attached console to UTF-8 and enables ANSI/VT processing (for the in-place status line); both are restored on exit. Child-process and file text is decoded as UTF-8 with a fallback to the Windows ANSI code page, so PowerShell errors and Chinese output no longer turn into `�`. PowerShell is also told to emit UTF-8 (`[Console]::OutputEncoding`), and `cmd` runs under `chcp 65001`.
-
-## Layout
-
-```
-Cargo.toml                Cargo workspace (`vola-agent` + `vola-core` + `vola-tui`)
-config.json               paths and local LLM settings
-src/main.rs               thin binary entry point; delegates to `vola_tui::main`
-vola-tui/src/             the terminal front-end (library crate)
-  lib.rs                  entry point and module wiring
-  cli.rs                  argv parsing, subcommands, memory CLI, init
-  repl.rs                 interactive loop, slash commands, Ctrl+C routing
-  console.rs              Windows console UTF-8 setup
-vola-core/src/            the engine (library crate)
-  lib.rs                  public modules
-  agent.rs                agent loop: budget, compaction, tools, guards, turn events
-  commands.rs             slash commands shared by the TUI and the GUI
-  config.rs               config.json + env + CLI precedence
-  llm.rs                  native Ollama, OpenAI-compatible, DeepSeek clients
-  memory.rs               SQLite sessions, messages, notes, summaries, skills
-  prompt.rs               system prompt assembly and compaction prompt
-  skills.rs               skill discovery and frontmatter parsing
-  scripts.rs              script library: metadata parsing, CRUD, index rendering
-  tools/                  shell.rs / fsops.rs / mod.rs
-  protocol.rs             GUI wire types
-  server.rs               WebSocket server: one Agent per connection
-  ws.rs                   minimal blocking RFC 6455 server
-  interrupt.rs            cancellation shared by the REPL and the server
-  util.rs                 time, truncation, decoding helpers
-vola-gui/                 native GUI (nsh project, not in the Cargo workspace)
-  App.tsx                 mount point
-  src/protocol.ts         wire types (mirrors protocol.rs)
-  src/store.ts            signals, socket and actions
-  src/ui/                 screens and components (index, title-bar, screens, shell,
-                          sidebar, chat, settings, editors, dialogs, primitives)
-  ext/vola-gui-native/    Rust extension: starts `vola-agent serve`
-agent/SYSTEM.md           system prompt
-agent/MEMORY.md           compaction prompt (formerly PROMPT_INIT.md)
-agent/skills/SKILL.md     skill library manager page
-agent/skills/references/  one Markdown file per skill
-agent/scripts/            reusable scripts (default: next to SYSTEM.md)
-agent/scripts/INDEX.md    generated script index (do not edit)
-agent/data/memory.db      sessions, notes, summaries, skill index
-```
-
-Paths are configured by `config.json`; by default all runtime assets live under `agent/`:
-
-```
-config.json                paths and LLM settings
-agent/SYSTEM.md            system prompt
-agent/MEMORY.md            compaction prompt (formerly PROMPT_INIT.md)
-agent/assets/              static assets
-agent/scripts/             reusable scripts (default: next to SYSTEM.md)
-agent/skills/SKILL.md      skill library manager page
-agent/skills/references/    one Markdown file per skill
-agent/data/memory.db       sessions, notes, summaries, skill index
-```

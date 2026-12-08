@@ -4,7 +4,7 @@ import { Scroll, Text, View, effect, signal, token, type ScrollRef } from "nsh";
 import { Input, Menu, MenuItem } from "nsh/base";
 
 import type { TurnProgress } from "../protocol";
-import { tr } from "../i18n";
+import { tr, type TranslationKey } from "../i18n";
 import {
   activeTitle,
   agentError,
@@ -143,7 +143,7 @@ export function Transcript() {
 }
 
 function EmptyState() {
-  const suggestions = [
+  const suggestions: TranslationKey[] = [
     "chat.suggestion1",
     "chat.suggestion2",
     "chat.suggestion3",

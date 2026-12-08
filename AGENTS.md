@@ -46,8 +46,10 @@ vola-gui/                 native GUI: an nsh (Native Shell) project, not a Cargo
 vola-gui/App.tsx          mount point (`mount` + `Window`)
 vola-gui/src/protocol.ts  wire types mirroring vola-core/src/protocol.rs
 vola-gui/src/store.ts     signals, WebSocket client, actions
-vola-gui/src/appearance.ts  theme color palettes, color scheme, stored preferences
-vola-gui/src/i18n.ts      runtime translations and the language choice
+vola-gui/src/settings.ts  GUI settings loaded from `settings.json` (JSONC) and applied
+vola-gui/src/appearance.ts  theme tokens, the theme color and its dark shade
+vola-gui/src/i18n/        translations (en, zh-CN, ja, ko, fr, de, es, ru) and `tr`
+vola-gui/settings.json    GUI settings (JSONC): appearance, language, tray
 vola-gui/src/ui/          screens and components (index, title-bar, screens, shell,
                           sidebar, status-bar, chat, settings, editors, dialogs,
                           primitives)

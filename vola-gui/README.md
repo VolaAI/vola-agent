@@ -24,11 +24,14 @@ repository; for a packaged app, set `VOLA_AGENT_BIN` to the installed binary, or
 ## Layout
 
 ```text
-App.tsx                      the entry (`mount` + `Window`)
+App.tsx                      the entry (`mount` + `Window`, tray and close behavior)
+settings.json                GUI settings (JSONC): appearance, language, tray
 src/protocol.ts              wire types, mirroring vola-core/src/protocol.rs
 src/store.ts                 signals, the WebSocket client and actions
-src/appearance.ts            theme color palettes, color scheme and persistence
-src/i18n.ts                  runtime translations and the language choice
+src/appearance.ts            theme tokens, the theme color and the derived dark shade
+src/settings.ts              loaded/applied/persisted GUI settings
+src/i18n/                    the translations (en, zh-CN, ja, ko, fr, de, es, ru),
+                             the language list and `tr`
 src/ui/                      screens and components:
   index.tsx                  the root `App` (title bar + screens)
   title-bar.tsx              frameless title bar and window controls
@@ -64,9 +67,14 @@ nsh.json                     app metadata, theme, the path dependency on ext/
   deletes ask for confirmation first. Skills can be created, edited (description, tags and
   Markdown body) and deleted; notes can be added, edited and deleted. The chat header's ⋯
   menu holds Compress and Refresh.
-- Appearance: the color scheme follows the system by default and can be forced light or dark;
-  light and dark theme colors are picked from six accents, and the interface language can
-  follow the system or switch between English and 简体中文. Both are kept in local storage.
+- Appearance: the color scheme follows the system by default and can be forced light or
+  dark. One theme color drives both appearances: pick a preset, or open the custom RGB
+  picker for any color (the dark appearance derives its own shade). The interface language
+  is a dropdown of eight languages (English, 简体中文, 日本語, 한국어, Français, Deutsch,
+  Español, Русский) or the system's language. Choices are kept in `settings.json`.
+- Staying in the notification area: a checkbox in Appearance (on by default) keeps the app
+  running when the window is closed, with a tray icon that shows the window again or quits;
+  unticked, closing the window quits.
 
 ## Commands
 

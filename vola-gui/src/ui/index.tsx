@@ -2,8 +2,7 @@
 
 import { View, effect, untracked } from "nsh";
 
-import { initAppearance } from "../appearance";
-import { initLocale } from "../i18n";
+import { initSettings } from "../settings";
 import { bootstrap, screen } from "../store";
 import { ConnectScreen, ConnectingScreen } from "./screens";
 import { Shell } from "./shell";
@@ -15,8 +14,7 @@ export function App() {
     // bring back the saved appearance and language.
     untracked(() => {
       bootstrap();
-      initLocale();
-      initAppearance();
+      initSettings();
     });
   });
   return (

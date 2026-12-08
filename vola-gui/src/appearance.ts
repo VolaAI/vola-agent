@@ -1,29 +1,35 @@
-// Appearance: the light and dark theme color, the color scheme mode, and the
-// palettes both are built from. Choices live in local storage and are applied
-// at startup, before the user opens Settings.
+// Themes: the base tokens (matching nsh.json) and the accent colors the app
+// derives from the user's one theme color, for the light and dark appearances.
 
-import { Storage, setColorScheme, setTheme, signal } from "nsh";
-
-export type AppearanceMode = "system" | "light" | "dark";
-
-interface AccentColors {
-  primary: string;
-  primaryForeground: string;
-  ring: string;
-  accent: string;
-  accentForeground: string;
-}
+import { setTheme } from "nsh";
 
 export interface AccentPreset {
   id: string;
   /** A translation key for the swatch's name. */
   label: string;
-  light: AccentColors;
-  dark: AccentColors;
+  color: string;
 }
 
-// The app's token values, matching nsh.json's theme: setTheme replaces the
-// whole theme, so every token the base theme defines is sent again.
+/** The preset theme colors the Appearance panel offers. */
+export const ACCENTS: AccentPreset[] = [
+  { id: "indigo", label: "appearance.color.indigo", color: "#4f46e5" },
+  { id: "blue", label: "appearance.color.blue", color: "#2563eb" },
+  { id: "emerald", label: "appearance.color.emerald", color: "#059669" },
+  { id: "amber", label: "appearance.color.amber", color: "#d97706" },
+  { id: "rose", label: "appearance.color.rose", color: "#e11d48" },
+  { id: "violet", label: "appearance.color.violet", color: "#7c3aed" },
+];
+
+export const DEFAULT_COLOR = ACCENTS[0].color;
+
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+// The base theme, mirroring nsh.json: setTheme replaces the whole theme, so
+// every token it defines is sent again.
 const BASE_LIGHT: Record<string, string> = {
   background: "#ffffff",
   foreground: "#18181b",
@@ -82,189 +88,87 @@ const BASE_DARK: Record<string, string> = {
   "sidebar-ring": "#818cf8",
 };
 
-export const ACCENTS: AccentPreset[] = [
-  {
-    id: "indigo",
-    label: "appearance.color.indigo",
-    light: {
-      primary: "#4f46e5",
-      primaryForeground: "#ffffff",
-      ring: "#6366f1",
-      accent: "#eef2ff",
-      accentForeground: "#312e81",
-    },
-    dark: {
-      primary: "#6366f1",
-      primaryForeground: "#ffffff",
-      ring: "#818cf8",
-      accent: "#312e81",
-      accentForeground: "#e0e7ff",
-    },
-  },
-  {
-    id: "blue",
-    label: "appearance.color.blue",
-    light: {
-      primary: "#2563eb",
-      primaryForeground: "#ffffff",
-      ring: "#3b82f6",
-      accent: "#eff6ff",
-      accentForeground: "#1e3a8a",
-    },
-    dark: {
-      primary: "#3b82f6",
-      primaryForeground: "#ffffff",
-      ring: "#60a5fa",
-      accent: "#1e3a8a",
-      accentForeground: "#dbeafe",
-    },
-  },
-  {
-    id: "emerald",
-    label: "appearance.color.emerald",
-    light: {
-      primary: "#059669",
-      primaryForeground: "#ffffff",
-      ring: "#10b981",
-      accent: "#ecfdf5",
-      accentForeground: "#064e3b",
-    },
-    dark: {
-      primary: "#10b981",
-      primaryForeground: "#052e16",
-      ring: "#34d399",
-      accent: "#064e3b",
-      accentForeground: "#d1fae5",
-    },
-  },
-  {
-    id: "amber",
-    label: "appearance.color.amber",
-    light: {
-      primary: "#d97706",
-      primaryForeground: "#ffffff",
-      ring: "#f59e0b",
-      accent: "#fffbeb",
-      accentForeground: "#78350f",
-    },
-    dark: {
-      primary: "#f59e0b",
-      primaryForeground: "#451a03",
-      ring: "#fbbf24",
-      accent: "#78350f",
-      accentForeground: "#fef3c7",
-    },
-  },
-  {
-    id: "rose",
-    label: "appearance.color.rose",
-    light: {
-      primary: "#e11d48",
-      primaryForeground: "#ffffff",
-      ring: "#f43f5e",
-      accent: "#fff1f2",
-      accentForeground: "#881337",
-    },
-    dark: {
-      primary: "#fb7185",
-      primaryForeground: "#4c0519",
-      ring: "#fda4af",
-      accent: "#881337",
-      accentForeground: "#ffe4e6",
-    },
-  },
-  {
-    id: "violet",
-    label: "appearance.color.violet",
-    light: {
-      primary: "#7c3aed",
-      primaryForeground: "#ffffff",
-      ring: "#8b5cf6",
-      accent: "#f5f3ff",
-      accentForeground: "#4c1d95",
-    },
-    dark: {
-      primary: "#a78bfa",
-      primaryForeground: "#2e1065",
-      ring: "#c4b5fd",
-      accent: "#4c1d95",
-      accentForeground: "#ede9fe",
-    },
-  },
-];
-
-const MODE_KEY = "vola.appearance.mode";
-const LIGHT_KEY = "vola.appearance.light";
-const DARK_KEY = "vola.appearance.dark";
-
-export const appearanceMode = signal<AppearanceMode>("system");
-export const lightAccent = signal("indigo");
-export const darkAccent = signal("indigo");
-
-function preset(id: string): AccentPreset {
-  return ACCENTS.find((entry) => entry.id === id) ?? ACCENTS[0];
-}
-
-function accentVars(colors: AccentColors): Record<string, string> {
+export function parseHex(input: string): Rgb | null {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(input.trim());
+  if (!match) return null;
+  let hex = match[1];
+  if (hex.length === 3) {
+    hex = hex
+      .split("")
+      .map((part) => part + part)
+      .join("");
+  }
   return {
-    primary: colors.primary,
-    "primary-foreground": colors.primaryForeground,
-    ring: colors.ring,
-    accent: colors.accent,
-    "accent-foreground": colors.accentForeground,
-    "sidebar-primary": colors.primary,
-    "sidebar-primary-foreground": colors.primaryForeground,
-    "sidebar-ring": colors.ring,
+    r: parseInt(hex.slice(0, 2), 16),
+    g: parseInt(hex.slice(2, 4), 16),
+    b: parseInt(hex.slice(4, 6), 16),
   };
 }
 
-/** Applies the chosen light and dark accents over the base tokens. */
-export function applyTheme() {
+function channel(value: number): string {
+  return Math.round(Math.min(255, Math.max(0, value)))
+    .toString(16)
+    .padStart(2, "0");
+}
+
+export function toHex({ r, g, b }: Rgb): string {
+  return "#" + channel(r) + channel(g) + channel(b);
+}
+
+/** A `#rrggbb` color, or `fallback` when the text is no hex color. */
+export function normalizeHex(input: string, fallback: string = DEFAULT_COLOR): string {
+  const rgb = parseHex(input);
+  return rgb ? toHex(rgb) : fallback;
+}
+
+function mix(from: Rgb, to: Rgb, amount: number): Rgb {
+  const t = Math.min(1, Math.max(0, amount));
+  return {
+    r: from.r + (to.r - from.r) * t,
+    g: from.g + (to.g - from.g) * t,
+    b: from.b + (to.b - from.b) * t,
+  };
+}
+
+function luminance({ r, g, b }: Rgb): number {
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+function foregroundFor(color: Rgb): string {
+  return luminance(color) > 0.6 ? "#0b0b0b" : "#ffffff";
+}
+
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK: Rgb = { r: 0, g: 0, b: 0 };
+
+function accentVars(color: string, dark: boolean): Record<string, string> {
+  const base = parseHex(color) ?? parseHex(DEFAULT_COLOR)!;
+  const primary = dark ? mix(base, WHITE, 0.22) : base;
+  const accent = dark ? mix(base, BLACK, 0.6) : mix(base, WHITE, 0.9);
+  const accentForeground = dark ? mix(base, WHITE, 0.82) : mix(base, BLACK, 0.45);
+  const ring = dark ? mix(base, WHITE, 0.4) : mix(base, WHITE, 0.12);
+  const primaryHex = toHex(primary);
+  const primaryForeground = foregroundFor(primary);
+  return {
+    primary: primaryHex,
+    "primary-foreground": primaryForeground,
+    ring: toHex(ring),
+    accent: toHex(accent),
+    "accent-foreground": toHex(accentForeground),
+    "sidebar-primary": primaryHex,
+    "sidebar-primary-foreground": primaryForeground,
+    "sidebar-ring": toHex(ring),
+  };
+}
+
+/** Applies the user's theme color to the light and dark appearances. */
+export function applyThemeColor(color: string) {
+  const hex = normalizeHex(color);
   setTheme({
     cssVars: {
       theme: { radius: "0.625rem" },
-      light: { ...BASE_LIGHT, ...accentVars(preset(lightAccent()).light) },
-      dark: { ...BASE_DARK, ...accentVars(preset(darkAccent()).dark) },
+      light: { ...BASE_LIGHT, ...accentVars(hex, false) },
+      dark: { ...BASE_DARK, ...accentVars(hex, true) },
     },
   });
-}
-
-export function setAppearanceMode(mode: AppearanceMode) {
-  appearanceMode.set(mode);
-  setColorScheme(mode);
-  void Storage.setItem(MODE_KEY, mode).catch(() => {});
-}
-
-export function setLightAccent(id: string) {
-  lightAccent.set(id);
-  applyTheme();
-  void Storage.setItem(LIGHT_KEY, id).catch(() => {});
-}
-
-export function setDarkAccent(id: string) {
-  darkAccent.set(id);
-  applyTheme();
-  void Storage.setItem(DARK_KEY, id).catch(() => {});
-}
-
-export function initAppearance() {
-  void Promise.all([
-    Storage.getItem(MODE_KEY),
-    Storage.getItem(LIGHT_KEY),
-    Storage.getItem(DARK_KEY),
-  ])
-    .then(([mode, light, dark]) => {
-      if (mode === "system" || mode === "light" || mode === "dark") {
-        appearanceMode.set(mode);
-        setColorScheme(mode);
-      }
-      if (light !== null && ACCENTS.some((entry) => entry.id === light)) {
-        lightAccent.set(light);
-      }
-      if (dark !== null && ACCENTS.some((entry) => entry.id === dark)) {
-        darkAccent.set(dark);
-      }
-      applyTheme();
-    })
-    .catch(() => {});
 }

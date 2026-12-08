@@ -9,6 +9,7 @@ use nsh_core::prelude::*;
 #[native_module("vola-gui-native")]
 fn native(registry: &mut Registry) {
     registry.class::<CoreServer>();
+    registry.class::<SettingsFile>();
 }
 
 /// Starts the vola core server as a child process.
@@ -78,6 +79,60 @@ impl CoreServer {
             None => false,
         }
     }
+}
+
+/// Reads and writes the GUI's `settings.json` (JSONC) next to the app.
+#[class]
+pub struct SettingsFile {
+    path: PathBuf,
+}
+
+#[class]
+impl SettingsFile {
+    /// A handle on the settings file this build uses.
+    pub fn new() -> Self {
+        SettingsFile {
+            path: settings_path(),
+        }
+    }
+
+    /// The absolute path it reads and writes.
+    pub fn path(&self) -> String {
+        self.path.display().to_string()
+    }
+
+    /// The file's text, or `""` when it does not exist or cannot be read.
+    pub fn read(&mut self) -> String {
+        std::fs::read_to_string(&self.path).unwrap_or_default()
+    }
+
+    /// Replaces the file with `text`; returns `""` on success, else the error.
+    pub fn write(&mut self, text: String) -> String {
+        if let Some(parent) = self.path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match std::fs::write(&self.path, text) {
+            Ok(()) => String::new(),
+            Err(error) => error.to_string(),
+        }
+    }
+}
+
+/// The settings file this run uses: the app's `vola-gui/settings.json` in the
+/// repository, else `settings.json` beside the working directory.
+fn settings_path() -> PathBuf {
+    let root = workspace_root();
+    let app = root.join("vola-gui");
+    if app.is_dir() {
+        return app.join("settings.json");
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        if cwd.join("vola-gui").is_dir() {
+            return cwd.join("vola-gui").join("settings.json");
+        }
+        return cwd.join("settings.json");
+    }
+    PathBuf::from("settings.json")
 }
 
 fn workspace_root() -> PathBuf {
