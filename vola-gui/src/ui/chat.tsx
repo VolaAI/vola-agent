@@ -317,8 +317,9 @@ function resizeComposer(pageY: number) {
 export function Composer() {
   return (
     <View
-      class="border-t border-border px-4 pb-3 pt-2 gap-2"
+      class="border-t border-border px-4 pb-2 pt-2 gap-2"
       style={{ position: "relative" }}
+      testID="composer"
       onMouseEnter={() => composerHovered.set(true)}
       onMouseLeave={() => composerHovered.set(false)}
     >
@@ -398,7 +399,9 @@ export function Composer() {
           />
         )}
       </View>
-      <Text class="text-xs text-muted-foreground">{toast() ?? " "}</Text>
+      <If when={toast() !== null}>
+        <Text class="text-xs text-muted-foreground">{toast()}</Text>
+      </If>
     </View>
   );
 }
