@@ -317,16 +317,25 @@ function resizeComposer(pageY: number) {
 export function Composer() {
   return (
     <View
-      class="border-t border-border px-4 pb-3 pt-1 gap-2"
+      class="border-t border-border px-4 pb-3 pt-2 gap-2"
+      style={{ position: "relative" }}
       onMouseEnter={() => composerHovered.set(true)}
       onMouseLeave={() => composerHovered.set(false)}
     >
       <View
         class="items-center justify-center"
-        style={{ height: 12, cursor: "row-resize" }}
+        style={{
+          position: "absolute",
+          top: -3,
+          left: "50%",
+          marginLeft: -30,
+          width: 60,
+          height: 10,
+          cursor: "row-resize",
+          zIndex: 10,
+        }}
         accessibilityLabel={tr("composer.resize")}
         testID="composer-resize"
-        hoverStyle={{ backgroundColor: token("secondary") }}
         onStartShouldSetResponder={() => true}
         onResponderGrant={(event) => {
           composerResizeStart.set({ y: event.pageY, height: composerHeight() });
@@ -341,8 +350,8 @@ export function Composer() {
           class="rounded-full bg-border"
           testID="composer-resize-handle"
           style={{
-            width: 36,
-            height: 3,
+            width: 40,
+            height: 4,
             opacity: composerHovered() || composerResizeStart() !== null ? 1 : 0,
             transitionProperty: "opacity",
             transitionDuration: 120,
