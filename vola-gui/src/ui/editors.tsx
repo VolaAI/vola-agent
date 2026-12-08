@@ -30,9 +30,17 @@ export function SkillEditorDialog() {
       class="m-auto gap-3 rounded-2xl border border-border bg-card p-5"
       style={{ width: 560 }}
     >
-      <Text class="text-base font-semibold">
-        {isNew() ? "New skill" : "Edit skill"}
-      </Text>
+      <View class="flex-row items-center gap-2">
+        <Text class="flex-1 text-base font-semibold">{isNew() ? "New skill" : "Edit skill"}</Text>
+        <PressButton small label="Cancel" onPress={closeSkillEditor} />
+        <PressButton
+          small
+          label="Save"
+          primary
+          disabled={(draft()?.name.trim().length ?? 0) === 0}
+          onPress={saveSkill}
+        />
+      </View>
       <Input
         value={draft()?.name ?? ""}
         readonly={!isNew()}
@@ -56,28 +64,23 @@ export function SkillEditorDialog() {
       </View>
       <Input
         multiline
+        scrollbar
+        testID="skill-body"
         value={draft()?.body ?? ""}
         onChange={(event) => updateSkillDraft({ body: event.value })}
         placeholder="skill body (Markdown)"
         class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-        style={{ minHeight: 220 }}
+        style={{ height: 240 }}
       />
-      <View class="flex-row justify-end gap-2">
-        <If when={!isNew()}>
+      <If when={!isNew()}>
+        <View class="flex-row">
           <PressButton
             label="Delete"
             danger
             onPress={() => deleteSkill(draft()?.original as string)}
           />
-        </If>
-        <PressButton label="Cancel" onPress={closeSkillEditor} />
-        <PressButton
-          label="Save"
-          primary
-          disabled={(draft()?.name.trim().length ?? 0) === 0}
-          onPress={saveSkill}
-        />
-      </View>
+        </View>
+      </If>
     </Dialog>
   );
 }

@@ -48,6 +48,9 @@ export interface TurnState {
 
 export const url = signal("ws://127.0.0.1:8765");
 export const connection = signal<ConnectionState>("idle");
+/** The socket is open and its first `status` has arrived, so the session
+ * list is known: the shell waits for it instead of opening empty. */
+export const sessionsReady = signal(false);
 export const lastError = signal<string | null>(null);
 export const coreStatus = signal("");
 export const toast = signal<string | null>(null);
@@ -138,11 +141,12 @@ export const activeTitle = computed(() => {
   return row && row.title ? row.title : "Untitled session";
 });
 
-/** What the app shows: the connecting screen while it reaches the core, the
- * shell once connected, and the connection dialog when it cannot. */
+/** What the app shows: the connecting screen while it reaches the core and
+ * loads the session list, the shell once both are ready, and the connection
+ * dialog when it cannot. */
 export const screen = computed<"connecting" | "main" | "connect">(() => {
   const state = connection();
-  if (state === "open") return "main";
+  if (state === "open") return sessionsReady() ? "main" : "connecting";
   if (state === "idle" || state === "connecting") return "connecting";
   return "connect";
 });
@@ -194,6 +198,7 @@ export function disconnect() {
     }
   }
   loadingSession.set(false);
+  sessionsReady.set(false);
   connection.set("closed");
 }
 
@@ -201,6 +206,7 @@ export function connect(endpoint?: string) {
   if (endpoint) url.set(endpoint);
   disconnect();
   lastError.set(null);
+  sessionsReady.set(false);
   connection.set("connecting");
 
   let ws: WebSocket;
@@ -233,6 +239,7 @@ export function connect(endpoint?: string) {
     if (socket !== ws) return;
     socket = null;
     loadingSession.set(false);
+    sessionsReady.set(false);
     connection.set("closed");
   };
 }
@@ -282,6 +289,7 @@ function handle(raw: string) {
       ctxChars.set(data.ctx_chars);
       agentError.set(data.agent_error);
       sessionId.set(data.session_id);
+      sessionsReady.set(true);
       if (data.session_id !== null) {
         send({ type: "messages", session_id: data.session_id });
       }

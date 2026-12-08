@@ -5,21 +5,27 @@ import {
   resumeSession,
   screen,
   sessionId,
+  sessionsReady,
   sidebarVisible,
   toggleSidebar,
 } from "./src/store";
 
-test("shows the connecting screen until the core answers", () => {
+test("waits for the session list before showing the shell", () => {
+  sessionsReady.set(false);
   connection.set("idle");
   expect(screen()).toBe("connecting");
   connection.set("connecting");
   expect(screen()).toBe("connecting");
+  // The socket opened, but its status (the session list) has not arrived.
   connection.set("open");
+  expect(screen()).toBe("connecting");
+  sessionsReady.set(true);
   expect(screen()).toBe("main");
   connection.set("closed");
   expect(screen()).toBe("connect");
   connection.set("error");
   expect(screen()).toBe("connect");
+  sessionsReady.set(false);
 });
 
 test("marks a session as loading while it resumes", () => {
