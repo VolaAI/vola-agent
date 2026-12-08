@@ -123,6 +123,12 @@ export const ru: Record<TranslationKey, string> = {
   "chat.send": "Отправить",
   "chat.stop": "Остановить",
 
+  "composer.resize": "Перетащите, чтобы изменить высоту поля",
+  "command.placeholder": "Выполнить команду оболочки или введите /команду",
+  "command.run": "Выполнить",
+  "command.show": "Показать командную строку",
+  "command.hide": "Скрыть командную строку",
+
   "rename.title": "Переименовать сеанс",
   "rename.placeholder": "Название сеанса",
 

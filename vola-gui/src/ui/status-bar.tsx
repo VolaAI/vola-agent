@@ -6,12 +6,14 @@ import { Text, View, token } from "nsh";
 import { tr } from "../i18n";
 import {
   activeTitle,
+  commandOpen,
   connection,
   contextPercent,
   messages,
   model,
   serverVersion,
   sidebarVisible,
+  toggleCommandLine,
   toggleSidebar,
   tools,
 } from "../store";
@@ -67,6 +69,18 @@ export function StatusBar() {
           · {tr("status.core")} {serverVersion()}
         </Text>
       </If>
+      <View
+        class="rounded items-center justify-center px-1"
+        style={{ height: 20 }}
+        accessibilityLabel={commandOpen() ? tr("command.hide") : tr("command.show")}
+        classList={{ "bg-sidebar-accent": commandOpen() }}
+        hoverStyle={{ backgroundColor: token("sidebar-accent") }}
+        activeStyle={{ opacity: 0.8 }}
+        onPress={toggleCommandLine}
+        testID="command-toggle"
+      >
+        <Text class="text-xs font-mono text-muted-foreground">{`>_`}</Text>
+      </View>
     </View>
   );
 }

@@ -5,7 +5,7 @@ import { View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup } from "nsh/base";
 
 import { sidebarVisible, sidebarWidth } from "../store";
-import { Composer, Header, Transcript } from "./chat";
+import { Composer, CommandBar, Header, Transcript } from "./chat";
 import { RenameDialog } from "./dialogs";
 import { NoteEditorDialog, SkillEditorDialog } from "./editors";
 import { SettingsDialog } from "./settings";
@@ -44,6 +44,7 @@ export function Shell() {
             <Header />
             <Transcript />
             <Composer />
+            <CommandBar />
           </View>
         </ResizablePanel>
       </ResizablePanelGroup>

@@ -122,6 +122,12 @@ export const en = {
   "chat.send": "Send",
   "chat.stop": "Stop",
 
+  "composer.resize": "Drag to resize the input",
+  "command.placeholder": "Run a shell command, or type a /command",
+  "command.run": "Run",
+  "command.show": "Show command line",
+  "command.hide": "Hide command line",
+
   "rename.title": "Rename session",
   "rename.placeholder": "Session title",
 

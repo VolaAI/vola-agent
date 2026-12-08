@@ -122,6 +122,12 @@ export const ja: Record<TranslationKey, string> = {
   "chat.send": "送信",
   "chat.stop": "停止",
 
+  "composer.resize": "ドラッグして入力欄の高さを変更",
+  "command.placeholder": "シェルコマンドを実行、または /コマンドを入力",
+  "command.run": "実行",
+  "command.show": "コマンドラインを表示",
+  "command.hide": "コマンドラインを隠す",
+
   "rename.title": "セッション名を変更",
   "rename.placeholder": "セッション名",
 

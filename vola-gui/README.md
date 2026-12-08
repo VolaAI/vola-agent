@@ -56,6 +56,8 @@ nsh.json                     app metadata, theme, the path dependency on ext/
   bottom-left button hides or shows it. The bar also shows the connection state, model,
   context usage, the active session and the session/tool counts.
 - Chat with streamed turn progress: rounds, context size, prompt/output tokens.
+  The composer's top edge drags to change its height. Below it, a command line runs shell
+  commands (typed as-is) or slash commands; the status bar's right icon shows or hides it.
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
 - Sessions: new, resume (with a spinner while the history loads), message history and
   compaction summaries. Rename, pin and delete from each session's "⋯" menu or its

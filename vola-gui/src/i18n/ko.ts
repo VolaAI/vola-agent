@@ -121,6 +121,12 @@ export const ko: Record<TranslationKey, string> = {
   "chat.send": "보내기",
   "chat.stop": "중지",
 
+  "composer.resize": "끌어서 입력란 높이 조절",
+  "command.placeholder": "셸 명령을 실행하거나 /명령을 입력하세요",
+  "command.run": "실행",
+  "command.show": "명령줄 표시",
+  "command.hide": "명령줄 숨기기",
+
   "rename.title": "세션 이름 변경",
   "rename.placeholder": "세션 제목",
 

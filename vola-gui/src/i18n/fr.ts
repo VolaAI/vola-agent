@@ -125,6 +125,12 @@ export const fr: Record<TranslationKey, string> = {
   "chat.send": "Envoyer",
   "chat.stop": "Arrêter",
 
+  "composer.resize": "Glisser pour redimensionner le champ",
+  "command.placeholder": "Exécutez une commande shell, ou tapez une /commande",
+  "command.run": "Exécuter",
+  "command.show": "Afficher la ligne de commande",
+  "command.hide": "Masquer la ligne de commande",
+
   "rename.title": "Renommer la session",
   "rename.placeholder": "Titre de la session",
 

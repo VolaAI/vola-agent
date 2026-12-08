@@ -14,6 +14,9 @@ import {
   compact,
   completeDraft,
   compressHistory,
+  composerHeight,
+  commandLine,
+  commandOpen,
   contextPercent,
   draft,
   loadingSession,
@@ -23,6 +26,7 @@ import {
   openRename,
   preview,
   refresh,
+  runCommandLine,
   sendChat,
   sessionId,
   sessions,
@@ -301,9 +305,38 @@ function ToolCard(props: { tool: ToolActivity }) {
   );
 }
 
+const COMPOSER_MIN = 52;
+const COMPOSER_MAX = 360;
+const composerResizeStart = signal<{ y: number; height: number } | null>(null);
+
+function resizeComposer(pageY: number) {
+  const start = composerResizeStart();
+  if (!start) return;
+  const height = start.height + start.y - pageY;
+  composerHeight.set(Math.max(COMPOSER_MIN, Math.min(COMPOSER_MAX, height)));
+}
+
 export function Composer() {
   return (
-    <View class="border-t border-border px-4 py-3 gap-2">
+    <View class="border-t border-border px-4 pb-3 pt-1 gap-2">
+      <View
+        class="items-center justify-center"
+        style={{ height: 12, cursor: "row-resize" }}
+        accessibilityLabel={tr("composer.resize")}
+        testID="composer-resize"
+        hoverStyle={{ backgroundColor: token("secondary") }}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={(event) => {
+          composerResizeStart.set({ y: event.pageY, height: composerHeight() });
+          return true;
+        }}
+        onResponderMove={(event) => resizeComposer(event.pageY)}
+        onResponderRelease={() => composerResizeStart.set(null)}
+        onResponderTerminate={() => composerResizeStart.set(null)}
+        onResponderTerminationRequest={() => false}
+      >
+        <View class="rounded-full bg-border" style={{ width: 36, height: 3 }} />
+      </View>
       <If when={agentError() !== null}>
         <Text class="text-xs text-red-500">{agentError() ?? ""}</Text>
       </If>
@@ -322,13 +355,14 @@ export function Composer() {
         >
           <Input
             multiline
+            testID="composer-input"
             value={draft()}
             placeholder={tr("chat.placeholder")}
             submitBehavior="submit"
             onChange={(event) => draft.set(event.value)}
             onSubmit={() => sendChat()}
             class="rounded-lg border border-border bg-card px-3 py-2 text-sm"
-            style={{ maxHeight: 180 }}
+            style={{ height: composerHeight() }}
           />
         </View>
         {busy() ? (
@@ -344,5 +378,31 @@ export function Composer() {
       </View>
       <Text class="text-xs text-muted-foreground">{toast() ?? " "}</Text>
     </View>
+  );
+}
+
+export function CommandBar() {
+  return (
+    <If when={commandOpen()}>
+      <View class="flex-row items-center gap-2 border-t border-border bg-sidebar px-4 py-2">
+        <Text class="text-xs font-mono text-muted-foreground">$</Text>
+        <Input
+          value={commandLine()}
+          onChange={(event) => commandLine.set(event.value)}
+          onSubmit={() => runCommandLine()}
+          submitBehavior="submit"
+          placeholder={tr("command.placeholder")}
+          testID="command-line"
+          class="flex-1 rounded-md border border-border bg-background px-2 py-1 font-mono text-xs"
+        />
+        <PressButton
+          small
+          label={tr("command.run")}
+          primary
+          disabled={commandLine().trim().length === 0}
+          onPress={runCommandLine}
+        />
+      </View>
+    </If>
   );
 }

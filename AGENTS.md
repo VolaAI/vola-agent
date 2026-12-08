@@ -162,7 +162,9 @@ the `load_from` mapping and defaults, `config.json`, `README.md`, and a parsing/
   `/help`, `/model`, `/session`, `/skill`, `/script`, `/memory`, `/history`, `/reload` (plus
   `/compress`, `/ctx`, `/tools`, `/db`, `/!`, `/clear`, `/exit`). `CommandOutput` carries the
   text plus `quit`/`clear`/`reloaded`/`session_changed` flags; the server maps them to
-  `command_result` and an optional `session` message.
+  `command_result` and an optional `session` message. The GUI's command line below the
+  composer sends slash commands as they are and anything else as `/! …`; the status bar's
+  right icon toggles it (`commandOpen`).
 - Command completion is `commands::complete` (command names and subcommands). The GUI sends
   `complete` and applies `completions` on Tab (the capture rule sits on the view around the
   `Input`, since a native input owns its own keys); the TUI expands a Tab when the line is

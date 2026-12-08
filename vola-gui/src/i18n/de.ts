@@ -125,6 +125,12 @@ export const de: Record<TranslationKey, string> = {
   "chat.send": "Senden",
   "chat.stop": "Stoppen",
 
+  "composer.resize": "Zum Ändern der Feldhöhe ziehen",
+  "command.placeholder": "Einen Shell-Befehl ausführen oder /Befehl eingeben",
+  "command.run": "Ausführen",
+  "command.show": "Befehlszeile anzeigen",
+  "command.hide": "Befehlszeile ausblenden",
+
   "rename.title": "Sitzung umbenennen",
   "rename.placeholder": "Sitzungstitel",
 
