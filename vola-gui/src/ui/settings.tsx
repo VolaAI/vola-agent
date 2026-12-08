@@ -1,9 +1,8 @@
 // The settings modal and its tabs: agents (skills, notes, tools), the LLM
 // configuration, and appearance (theme colors and language).
 
-import { Scroll, Text, View, signal, token } from "nsh";
+import { Scroll, Text, View, createMotion, signal, token } from "nsh";
 import {
-  Checkbox,
   ColorArea,
   ColorField,
   ColorPicker,
@@ -27,6 +26,7 @@ import {
   setThemeColor,
   stayInTray,
   themeColor,
+  type AppearanceMode,
 } from "../settings";
 import {
   addNote,
@@ -126,6 +126,11 @@ function SettingsNavButton(props: { label: string; tab: SettingsTab }) {
     <View
       class="rounded-md px-3 py-2"
       classList={{ "bg-sidebar-accent": settingsTab() === props.tab }}
+      style={{
+        transitionProperty: "background-color",
+        transitionDuration: 160,
+        transitionTimingFunction: "ease",
+      }}
       hoverStyle={{ backgroundColor: token("sidebar-accent") }}
       activeStyle={{ opacity: 0.85 }}
       onPress={() => selectSettingsTab(props.tab)}
@@ -330,8 +335,15 @@ function SettingsPanel() {
 
 const customColorOpen = signal(false);
 const customColorDraft = signal(DEFAULT_COLOR);
+const languageOpen = signal(false);
+
+function isCustomColor(): boolean {
+  const current = themeColor().toLowerCase();
+  return !ACCENTS.some((preset) => preset.color.toLowerCase() === current);
+}
 
 function AppearancePanel() {
+  const motion = createMotion({ enter: "fadeIn" });
   const languageItems = (): SelectItem[] => [
     { value: "system", title: tr("common.system") },
     ...LANGUAGES.map((language) => ({
@@ -340,28 +352,13 @@ function AppearancePanel() {
     })),
   ];
   return (
-    <Scroll class="flex-1" contentClass="flex-col gap-4" style={{ minHeight: 0 }}>
+    <Scroll class="flex-1" contentClass="flex-col gap-4" style={{ ...motion.style, minHeight: 0 }}>
       <View class="flex-col gap-2">
         <Text class="text-xs font-medium text-muted-foreground">{tr("appearance.mode")}</Text>
         <View class="flex-row gap-2">
-          <PressButton
-            small
-            label={tr("common.system")}
-            primary={appearanceMode() === "system"}
-            onPress={() => setAppearanceMode("system")}
-          />
-          <PressButton
-            small
-            label={tr("common.light")}
-            primary={appearanceMode() === "light"}
-            onPress={() => setAppearanceMode("light")}
-          />
-          <PressButton
-            small
-            label={tr("common.dark")}
-            primary={appearanceMode() === "dark"}
-            onPress={() => setAppearanceMode("dark")}
-          />
+          <ModeButton mode="system" label={tr("common.system")} />
+          <ModeButton mode="light" label={tr("common.light")} />
+          <ModeButton mode="dark" label={tr("common.dark")} />
         </View>
         <Text class="text-xs text-muted-foreground">{tr("appearance.modeHint")}</Text>
       </View>
@@ -375,6 +372,9 @@ function AppearancePanel() {
           <PressButton
             small
             label={tr("appearance.custom")}
+            primary={isCustomColor()}
+            selected={isCustomColor()}
+            testID="custom-color-button"
             onPress={() => {
               customColorDraft.set(themeColor());
               customColorOpen.set(true);
@@ -385,16 +385,41 @@ function AppearancePanel() {
 
       <View class="flex-col gap-2">
         <Text class="text-xs font-medium text-muted-foreground">{tr("appearance.tray")}</Text>
-        <Checkbox
+        <View
+          class="flex-row items-center gap-2 rounded-md px-2 py-2"
+          style={{
+            transitionProperty: "background-color",
+            transitionDuration: 160,
+            transitionTimingFunction: "ease",
+          }}
+          role="checkbox"
+          accessibilityState={{ checked: stayInTray() }}
           testID="tray-toggle"
-          checked={stayInTray()}
-          onChange={(event) => setStayInTray(event.checked)}
-          indicatorClass="rounded border border-border bg-background"
-          indicatorStyle={{ width: 18, height: 18 }}
-          indicator={<Text class="text-xs text-primary">✓</Text>}
+          hoverStyle={{ backgroundColor: token("secondary") }}
+          activeStyle={{ opacity: 0.85 }}
+          onPress={() => setStayInTray(!stayInTray())}
         >
+          <View
+            class="rounded items-center justify-center"
+            style={{
+              width: 18,
+              height: 18,
+              borderWidth: 1,
+              borderColor: stayInTray() ? token("primary") : token("border"),
+              backgroundColor: stayInTray() ? token("primary") : "transparent",
+              transitionProperty: "background-color, border-color",
+              transitionDuration: 160,
+              transitionTimingFunction: "ease",
+            }}
+          >
+            <If when={stayInTray()}>
+              <Text class="text-xs" style={{ color: token("primary-foreground") }}>
+                ✓
+              </Text>
+            </If>
+          </View>
           <Text class="text-sm">{tr("appearance.trayOption")}</Text>
-        </Checkbox>
+        </View>
         <Text class="text-xs text-muted-foreground">{tr("appearance.trayHint")}</Text>
       </View>
 
@@ -403,6 +428,7 @@ function AppearancePanel() {
         <Select
           value={localeChoice()}
           items={languageItems()}
+          onOpenChange={(event) => languageOpen.set(event.open)}
           onChange={(event) => {
             const value = event.value;
             if (value === "system" || value !== null) {
@@ -413,13 +439,28 @@ function AppearancePanel() {
           trigger={
             <View
               class="w-64 flex-row items-center justify-between rounded-md border border-border bg-background px-3 py-2"
+              style={{
+                transitionProperty: "background-color, border-color",
+                transitionDuration: 160,
+                transitionTimingFunction: "ease",
+              }}
               testID="language-select"
               hoverStyle={{ backgroundColor: token("secondary") }}
             >
               <Text class="text-sm">
                 {localeChoice() === "system" ? tr("common.system") : languageLabel(localeChoice())}
               </Text>
-              <Text class="text-xs text-muted-foreground">▾</Text>
+              <Text
+                class="text-xs text-muted-foreground"
+                style={{
+                  transform: [{ rotate: languageOpen() ? "180deg" : "0deg" }],
+                  transitionProperty: "transform",
+                  transitionDuration: 160,
+                  transitionTimingFunction: "ease",
+                }}
+              >
+                ▾
+              </Text>
             </View>
           }
           popupClass="rounded-md border border-border bg-card p-1 shadow-lg"
@@ -430,6 +471,38 @@ function AppearancePanel() {
 
       <CustomColorDialog />
     </Scroll>
+  );
+}
+
+function ModeButton(props: { mode: AppearanceMode; label: string }) {
+  const selected = () => appearanceMode() === props.mode;
+  return (
+    <View
+      class="rounded-md px-3 py-1.5"
+      classList={{ "bg-primary": selected(), "border border-border": !selected() }}
+      style={{
+        transitionProperty: "background-color, border-color",
+        transitionDuration: 160,
+        transitionTimingFunction: "ease",
+      }}
+      hoverStyle={{ opacity: 0.9 }}
+      activeStyle={{ opacity: 0.8 }}
+      accessibilityState={{ selected: selected() }}
+      testID={"mode-" + props.mode}
+      onPress={() => setAppearanceMode(props.mode)}
+    >
+      <Text
+        class="text-sm font-medium"
+        classList={{ "text-primary-foreground": selected() }}
+        style={{
+          transitionProperty: "color",
+          transitionDuration: 160,
+          transitionTimingFunction: "ease",
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
   );
 }
 
@@ -450,7 +523,7 @@ function CustomColorDialog() {
       <ColorPicker
         value={customColorDraft()}
         format="hex"
-        onChange={(event) => customColorDraft.set(event.value)}
+        onChange={(event) => customColorDraft.set(event.formatted)}
         class="gap-3"
       >
         <ColorArea
@@ -523,7 +596,12 @@ function AccentSwatch(props: { preset: AccentPreset }) {
         backgroundColor: props.preset.color,
         borderWidth: 2,
         borderColor: selected() ? token("foreground") : "transparent",
+        transitionProperty: "border-color, opacity",
+        transitionDuration: 160,
+        transitionTimingFunction: "ease",
       }}
+      hoverStyle={{ opacity: 0.88 }}
+      activeStyle={{ opacity: 0.75 }}
       accessibilityLabel={tr(props.preset.label as TranslationKey)}
       accessibilityState={{ selected: selected() }}
       onPress={() => setThemeColor(props.preset.color)}

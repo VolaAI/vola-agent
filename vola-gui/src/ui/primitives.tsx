@@ -27,6 +27,8 @@ export function PressButton(props: {
   danger?: boolean;
   disabled?: boolean;
   small?: boolean;
+  selected?: boolean;
+  testID?: string;
 }) {
   const primary = props.primary === true;
   const danger = props.danger === true;
@@ -43,13 +45,26 @@ export function PressButton(props: {
         "border border-border": !primary && !danger,
         "opacity-40": disabled,
       }}
+      style={{
+        transitionProperty: "background-color, border-color, opacity",
+        transitionDuration: 160,
+        transitionTimingFunction: "ease",
+      }}
+      hoverStyle={{ opacity: 0.92 }}
       activeStyle={{ opacity: 0.8 }}
+      accessibilityState={props.selected === undefined ? undefined : { selected: props.selected }}
+      testID={props.testID}
       disabled={disabled}
       onPress={props.onPress}
     >
       <Text
         class="text-sm font-medium"
         classList={{ "text-primary-foreground": primary, "text-white": danger }}
+        style={{
+          transitionProperty: "color",
+          transitionDuration: 160,
+          transitionTimingFunction: "ease",
+        }}
       >
         {props.label}
       </Text>
