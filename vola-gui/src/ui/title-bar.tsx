@@ -4,6 +4,7 @@
 import { Text, View, signal, token } from "nsh";
 import { Window, type WindowControl } from "nsh/desktop";
 
+import { tr } from "../i18n";
 import { serverVersion } from "../store";
 
 export function TitleBar() {
@@ -19,9 +20,9 @@ export function TitleBar() {
         {serverVersion() ? "core " + serverVersion() : ""}
       </Text>
       <View class="flex-1" />
-      <WindowButton control="minimize" label="Minimize" />
-      <WindowButton control="maximize" label="Maximize" />
-      <WindowButton control="close" label="Close" danger />
+      <WindowButton control="minimize" label={tr("titlebar.minimize")} />
+      <WindowButton control="maximize" label={tr("titlebar.maximize")} />
+      <WindowButton control="close" label={tr("titlebar.close")} danger />
     </View>
   );
 }
@@ -30,11 +31,7 @@ function isMaximized(): boolean {
   return Window.get("main")?.state()?.mode === "maximized";
 }
 
-function WindowButton(props: {
-  control: WindowControl;
-  label: string;
-  danger?: boolean;
-}) {
+function WindowButton(props: { control: WindowControl; label: string; danger?: boolean }) {
   const hovered = signal(false);
   const background = () =>
     hovered()
@@ -55,8 +52,7 @@ function WindowButton(props: {
       accessibilityLabel={props.label}
       desktop={{ windowDrag: false, windowControl: props.control }}
       hoverStyle={{
-        backgroundColor:
-          props.danger === true ? token("destructive") : token("sidebar-accent"),
+        backgroundColor: props.danger === true ? token("destructive") : token("sidebar-accent"),
       }}
       activeStyle={{ opacity: 0.8 }}
       onMouseEnter={() => hovered.set(true)}

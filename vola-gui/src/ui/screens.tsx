@@ -5,6 +5,7 @@ import { Input } from "nsh/base";
 import { CoreServer } from "vola-gui-native";
 
 import { connect, connection, coreStatus, disconnect, lastError, url } from "../store";
+import { tr } from "../i18n";
 import { PressButton, Spinner } from "./primitives";
 
 const core = new CoreServer();
@@ -15,11 +16,11 @@ export function ConnectingScreen() {
       <Spinner size={36} />
       <View class="flex-col items-center gap-1">
         <Text class="text-sm font-medium">
-          {connection() === "open" ? "Loading sessions…" : "Connecting…"}
+          {connection() === "open" ? tr("connect.loadingSessions") : tr("connect.connecting")}
         </Text>
         <Text class="text-xs text-muted-foreground">{url()}</Text>
       </View>
-      <PressButton label="Cancel" onPress={disconnect} />
+      <PressButton label={tr("common.cancel")} onPress={disconnect} />
     </View>
   );
 }
@@ -37,12 +38,9 @@ export function ConnectScreen() {
           <View class="rounded-full bg-primary" style={{ width: 12, height: 12 }} />
           <Text class="text-2xl font-semibold">Vola</Text>
         </View>
-        <Text class="text-sm text-muted-foreground">
-          A native chat front end for the vola agent core. Start the core, then connect over
-          WebSocket.
-        </Text>
+        <Text class="text-sm text-muted-foreground">{tr("connect.description")}</Text>
         <View class="flex-col gap-1">
-          <Text class="text-xs font-medium text-muted-foreground">CORE ADDRESS</Text>
+          <Text class="text-xs font-medium text-muted-foreground">{tr("connect.address")}</Text>
           <Input
             value={url()}
             onChange={(event) => url.set(event.value)}
@@ -50,8 +48,8 @@ export function ConnectScreen() {
           />
         </View>
         <View class="flex-row gap-2">
-          <PressButton label="Connect" primary onPress={() => connect()} />
-          <PressButton label="Start core" onPress={startCore} />
+          <PressButton label={tr("connect.connect")} primary onPress={() => connect()} />
+          <PressButton label={tr("connect.startCore")} onPress={startCore} />
         </View>
         <If when={coreStatus().length > 0}>
           <Text class="text-xs text-muted-foreground">{coreStatus()}</Text>
@@ -59,9 +57,7 @@ export function ConnectScreen() {
         <If when={lastError() !== null}>
           <Text class="text-xs text-red-500">{lastError() ?? ""}</Text>
         </If>
-        <Text class="text-xs text-muted-foreground">
-          Or run this in a terminal: vola-agent serve --addr 127.0.0.1:8765
-        </Text>
+        <Text class="text-xs text-muted-foreground">{tr("connect.terminal")}</Text>
       </View>
     </View>
   );

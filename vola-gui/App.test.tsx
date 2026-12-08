@@ -1,4 +1,7 @@
 import { expect, open, test } from "nsh/test";
+import { token } from "nsh";
+import { setLightAccent } from "./src/appearance";
+import { setLocaleChoice, tr } from "./src/i18n";
 import {
   connection,
   loadingSession,
@@ -44,6 +47,22 @@ test("toggles the sidebar from the status bar", () => {
   expect(sidebarVisible()).toBe(true);
 });
 
+test("switches the interface language", () => {
+  setLocaleChoice("zh-CN");
+  expect(tr("tab.skills")).toBe("技能");
+  expect(tr("status.connected")).toBe("已连接");
+  setLocaleChoice("en");
+  expect(tr("tab.skills")).toBe("Skills");
+  setLocaleChoice("system");
+});
+
+test("applies the chosen theme color", () => {
+  setLightAccent("blue");
+  expect(token("primary")).toBe("#2563ebff");
+  setLightAccent("indigo");
+  expect(token("primary")).toBe("#4f46e5ff");
+});
+
 test("shows the connection screen when no core is reachable", async () => {
   const app = await open("./App.tsx");
   // The app reaches the default core on start; with none running it falls
@@ -53,4 +72,14 @@ test("shows the connection screen when no core is reachable", async () => {
   expect(texts).toContain("Vola");
   expect(texts).toContain("Connect");
   expect(texts).toContain("Start core");
+});
+
+test("restores the saved language on start", async () => {
+  const app = await open("./App.tsx", {
+    storage: { "vola.locale": "zh-CN" },
+  });
+  await app.waitFor("text:连接");
+  const texts = app.texts();
+  expect(texts).toContain("连接");
+  expect(texts).toContain("启动核心");
 });

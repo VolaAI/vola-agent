@@ -5,6 +5,7 @@ import { Menu, MenuItem, MenuSeparator } from "nsh/base";
 import { Menu as DesktopMenu, type MenuItem as DesktopMenuItem } from "nsh/desktop";
 
 import type { SessionRow } from "../protocol";
+import { tr } from "../i18n";
 import {
   deleteSession,
   formatTime,
@@ -25,10 +26,10 @@ export function Sidebar() {
       style={{ minWidth: 0, minHeight: 0 }}
       testID="sidebar"
     >
-      <PressButton label="+ New chat" primary onPress={newSession} />
+      <PressButton label={tr("sidebar.newChat")} primary onPress={newSession} />
 
       <View class="flex-row items-center justify-between px-1">
-        <Text class="text-xs font-medium text-muted-foreground">SESSIONS</Text>
+        <Text class="text-xs font-medium text-muted-foreground">{tr("sidebar.sessions")}</Text>
         <Text class="text-xs text-muted-foreground">{sessions().length}</Text>
       </View>
 
@@ -37,14 +38,14 @@ export function Sidebar() {
           {(session) => <SessionItem session={session} />}
         </Each>
         <If when={sessions().length === 0}>
-          <Text class="text-xs text-muted-foreground px-2 py-1">No sessions yet.</Text>
+          <Text class="text-xs text-muted-foreground px-2 py-1">{tr("sidebar.empty")}</Text>
         </If>
       </Scroll>
 
       <View class="flex-row items-center border-t border-sidebar-border pt-3">
         <View
           class="rounded-md px-2 py-2"
-          accessibilityLabel="Settings"
+          accessibilityLabel={tr("sidebar.settings")}
           hoverStyle={{ backgroundColor: token("sidebar-accent") }}
           activeStyle={{ opacity: 0.85 }}
           onPress={() => openSettings()}
@@ -61,14 +62,17 @@ function SessionItem(props: { session: () => SessionRow }) {
   // Rows fade and rise in as the list loads, instead of snapping into place.
   const motion = createMotion({ enter: "fadeInUp" });
   const menuItems = (): DesktopMenuItem[] => [
-    { label: "Rename", onSelect: () => openRename(session().id, session().title) },
     {
-      label: session().pinned ? "Unpin" : "Pin to top",
+      label: tr("sidebar.rename"),
+      onSelect: () => openRename(session().id, session().title),
+    },
+    {
+      label: session().pinned ? tr("sidebar.unpin") : tr("sidebar.pin"),
       onSelect: () => pinSession(session().id, !session().pinned),
     },
     { type: "separator" },
     {
-      label: "Delete",
+      label: tr("common.delete"),
       destructive: true,
       onSelect: () => deleteSession(session().id),
     },
@@ -92,10 +96,10 @@ function SessionItem(props: { session: () => SessionRow }) {
       <View class="flex-1 flex-col" onPress={() => resumeSession(session().id)}>
         <Text class="text-sm truncate">
           {session().pinned ? "📌 " : ""}
-          {session().title || "Untitled"}
+          {session().title || tr("sidebar.untitled")}
         </Text>
         <Text class="text-xs text-muted-foreground">
-          {session().msg_count} msg · {formatTime(session().updated_at)}
+          {session().msg_count} {tr("sidebar.msg")} · {formatTime(session().updated_at)}
         </Text>
       </View>
       <Menu
@@ -117,17 +121,17 @@ function SessionItem(props: { session: () => SessionRow }) {
           onSelect={() => openRename(session().id, session().title)}
           class="rounded px-3 py-1.5"
         >
-          <Text class="text-sm">Rename</Text>
+          <Text class="text-sm">{tr("sidebar.rename")}</Text>
         </MenuItem>
         <MenuItem
           onSelect={() => pinSession(session().id, !session().pinned)}
           class="rounded px-3 py-1.5"
         >
-          <Text class="text-sm">{session().pinned ? "Unpin" : "Pin to top"}</Text>
+          <Text class="text-sm">{session().pinned ? tr("sidebar.unpin") : tr("sidebar.pin")}</Text>
         </MenuItem>
         <MenuSeparator class="my-1 h-px bg-border" />
         <MenuItem onSelect={() => deleteSession(session().id)} class="rounded px-3 py-1.5">
-          <Text class="text-sm text-red-500">Delete</Text>
+          <Text class="text-sm text-red-500">{tr("common.delete")}</Text>
         </MenuItem>
       </Menu>
     </View>

@@ -17,6 +17,7 @@ import type {
   TurnProgress,
   TurnReport,
 } from "./protocol";
+import { tr } from "./i18n";
 
 export type ConnectionState = "idle" | "connecting" | "open" | "closed" | "error";
 
@@ -97,7 +98,7 @@ export function toggleSidebar() {
 
 // ---------- settings ----------
 
-export type SettingsTab = "skills" | "notes" | "tools" | "settings";
+export type SettingsTab = "skills" | "notes" | "tools" | "settings" | "appearance";
 export const settingsOpen = signal(false);
 export const settingsTab = signal<SettingsTab>("skills");
 
@@ -181,7 +182,7 @@ export function showToast(text: string) {
 
 export function send(message: ClientMessage) {
   if (!socket || socket.readyState !== WebSocket.OPEN) {
-    showToast("not connected to the core");
+    showToast(tr("toast.notConnected"));
     return;
   }
   socket.send(JSON.stringify(message));
@@ -330,12 +331,12 @@ function handle(raw: string) {
       });
       break;
     case "skill_saved":
-      showToast(message.data.created ? "skill created" : "skill updated");
+      showToast(message.data.created ? tr("toast.skillCreated") : tr("toast.skillUpdated"));
       send({ type: "skills" });
       send({ type: "stats" });
       break;
     case "skill_deleted":
-      showToast(message.data.removed ? "skill deleted" : "skill not found");
+      showToast(message.data.removed ? tr("toast.skillDeleted") : tr("toast.skillNotFound"));
       skillDraft.set(null);
       send({ type: "skills" });
       send({ type: "stats" });
@@ -344,15 +345,15 @@ function handle(raw: string) {
       notes.set(message.data.notes);
       break;
     case "note":
-      showToast("saved memory #" + message.data.id);
+      showToast(tr("toast.memorySaved", { id: message.data.id }));
       send({ type: "notes" });
       break;
     case "note_updated":
-      showToast(message.data.updated ? "memory updated" : "memory not found");
+      showToast(message.data.updated ? tr("toast.memoryUpdated") : tr("toast.memoryNotFound"));
       send({ type: "notes" });
       break;
     case "deleted":
-      showToast(message.data.removed ? "memory deleted" : "memory not found");
+      showToast(message.data.removed ? tr("toast.memoryDeleted") : tr("toast.memoryNotFound"));
       send({ type: "notes" });
       break;
     case "tools":
@@ -382,40 +383,36 @@ function handle(raw: string) {
       break;
     }
     case "session_deleted":
-      showToast(message.data.removed ? "session deleted" : "session not found");
+      showToast(message.data.removed ? tr("toast.sessionDeleted") : tr("toast.sessionNotFound"));
       send({ type: "sessions" });
       send({ type: "stats" });
       break;
     case "session_renamed":
-      showToast(message.data.renamed ? "session renamed" : "session not found");
+      showToast(message.data.renamed ? tr("toast.sessionRenamed") : tr("toast.sessionNotFound"));
       send({ type: "sessions" });
       break;
     case "session_pinned":
       showToast(
         message.data.updated
           ? message.data.pinned
-            ? "session pinned"
-            : "session unpinned"
-          : "session not found",
+            ? tr("toast.sessionPinned")
+            : tr("toast.sessionUnpinned")
+          : tr("toast.sessionNotFound"),
       );
       send({ type: "sessions" });
       break;
     case "models":
       models.set(message.data.models);
-      showToast(message.data.models.length + " models available");
+      showToast(tr("toast.models", { n: message.data.models.length }));
       break;
     case "model":
       model.set(message.data.model);
       numCtx.set(message.data.num_ctx);
       modelDraft.set(message.data.model);
-      showToast("model → " + message.data.model);
+      showToast(tr("toast.model", { name: message.data.model }));
       break;
     case "compressed":
-      showToast(
-        message.data.compacted
-          ? "history compacted into a summary"
-          : "too few messages, nothing to compact",
-      );
+      showToast(message.data.compacted ? tr("toast.compacted") : tr("toast.nothingToCompact"));
       send({ type: "status" });
       break;
     case "turn_started":
@@ -647,11 +644,11 @@ function longestCommonPrefix(values: string[]): string {
 
 export async function deleteSession(id: number) {
   const { action } = await AlertDialog.show({
-    title: "Delete this session?",
-    description: "Its messages and summaries are removed. This cannot be undone.",
+    title: tr("confirm.deleteSession.title"),
+    description: tr("confirm.deleteSession.body"),
     actions: [
-      { label: "Cancel", role: "cancel", id: "cancel" },
-      { label: "Delete", role: "destructive", id: "delete" },
+      { label: tr("common.cancel"), role: "cancel", id: "cancel" },
+      { label: tr("common.delete"), role: "destructive", id: "delete" },
     ],
   });
   if (action === "delete") {
@@ -718,11 +715,11 @@ export async function addNote() {
   const text = noteDraft().trim();
   if (!text) return;
   const { action } = await AlertDialog.show({
-    title: "Save this note?",
-    description: "It is added to long-term memory.",
+    title: tr("confirm.saveNote.title"),
+    description: tr("confirm.saveNote.body"),
     actions: [
-      { label: "Cancel", role: "cancel", id: "cancel" },
-      { label: "Save", role: "default", id: "save" },
+      { label: tr("common.cancel"), role: "cancel", id: "cancel" },
+      { label: tr("common.save"), role: "default", id: "save" },
     ],
   });
   if (action !== "save") return;
@@ -732,11 +729,11 @@ export async function addNote() {
 
 export async function deleteNote(id: number) {
   const { action } = await AlertDialog.show({
-    title: "Delete this note?",
-    description: "It is removed from long-term memory. This cannot be undone.",
+    title: tr("confirm.deleteNote.title"),
+    description: tr("confirm.deleteNote.body"),
     actions: [
-      { label: "Cancel", role: "cancel", id: "cancel" },
-      { label: "Delete", role: "destructive", id: "delete" },
+      { label: tr("common.cancel"), role: "cancel", id: "cancel" },
+      { label: tr("common.delete"), role: "destructive", id: "delete" },
     ],
   });
   if (action === "delete") send({ type: "delete_note", id });
@@ -774,15 +771,16 @@ export async function saveSkill() {
   if (!draft) return;
   const name = draft.name.trim();
   if (!name) {
-    showToast("the skill needs a name");
+    showToast(tr("toast.skillNeedsName"));
     return;
   }
   const { action } = await AlertDialog.show({
-    title: draft.original === null ? "Create this skill?" : "Save this skill?",
-    description: `"${name}" is written to the skill library.`,
+    title:
+      draft.original === null ? tr("confirm.createSkill.title") : tr("confirm.saveSkill.title"),
+    description: tr("confirm.skill.body", { name }),
     actions: [
-      { label: "Cancel", role: "cancel", id: "cancel" },
-      { label: "Save", role: "default", id: "save" },
+      { label: tr("common.cancel"), role: "cancel", id: "cancel" },
+      { label: tr("common.save"), role: "default", id: "save" },
     ],
   });
   if (action !== "save") return;
@@ -798,11 +796,11 @@ export async function saveSkill() {
 
 export async function deleteSkill(name: string) {
   const { action } = await AlertDialog.show({
-    title: "Delete this skill?",
-    description: `"${name}" is removed from the skill library. This cannot be undone.`,
+    title: tr("confirm.deleteSkill.title"),
+    description: tr("confirm.deleteSkill.body", { name }),
     actions: [
-      { label: "Cancel", role: "cancel", id: "cancel" },
-      { label: "Delete", role: "destructive", id: "delete" },
+      { label: tr("common.cancel"), role: "cancel", id: "cancel" },
+      { label: tr("common.delete"), role: "destructive", id: "delete" },
     ],
   });
   if (action === "delete") send({ type: "delete_skill", name });
@@ -826,11 +824,11 @@ export async function saveNoteEdit() {
   const content = draft.content.trim();
   if (!content) return;
   const { action } = await AlertDialog.show({
-    title: "Save this note?",
-    description: "The note is updated in long-term memory.",
+    title: tr("confirm.updateNote.title"),
+    description: tr("confirm.updateNote.body"),
     actions: [
-      { label: "Cancel", role: "cancel", id: "cancel" },
-      { label: "Save", role: "default", id: "save" },
+      { label: tr("common.cancel"), role: "cancel", id: "cancel" },
+      { label: tr("common.save"), role: "default", id: "save" },
     ],
   });
   if (action !== "save") return;

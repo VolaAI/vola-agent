@@ -1,17 +1,10 @@
 // The chat area: header, transcript and composer.
 
-import {
-  Scroll,
-  Text,
-  View,
-  effect,
-  signal,
-  token,
-  type ScrollRef,
-} from "nsh";
+import { Scroll, Text, View, effect, signal, token, type ScrollRef } from "nsh";
 import { Input, Menu, MenuItem } from "nsh/base";
 
 import type { TurnProgress } from "../protocol";
+import { tr } from "../i18n";
 import {
   activeTitle,
   agentError,
@@ -44,12 +37,12 @@ export function Header() {
       <View class="flex-1 flex-col" style={{ minWidth: 0 }}>
         <Text class="text-sm font-semibold truncate">{activeTitle()}</Text>
         <Text class="text-xs text-muted-foreground">
-          {model()} · {compact(numCtx())} ctx
+          {model()} · {compact(numCtx())} {tr("chat.ctx")}
         </Text>
       </View>
       <View class="flex-col gap-1" style={{ width: 160 }}>
         <View class="flex-row justify-between">
-          <Text class="text-xs text-muted-foreground">context</Text>
+          <Text class="text-xs text-muted-foreground">{tr("chat.context")}</Text>
           <Text class="text-xs text-muted-foreground">{contextPercent()}%</Text>
         </View>
         <View class="rounded-full bg-secondary" style={{ height: 4 }}>
@@ -63,7 +56,7 @@ export function Header() {
         trigger={
           <View
             class="rounded-md px-2 py-1"
-            accessibilityLabel="More"
+            accessibilityLabel={tr("chat.more")}
             hoverStyle={{ backgroundColor: token("secondary") }}
             activeStyle={{ opacity: 0.85 }}
           >
@@ -80,10 +73,10 @@ export function Header() {
         popupEndingStyle={{ opacity: 0, transform: [{ scale: 0.95 }] }}
       >
         <MenuItem onSelect={compressHistory} class="rounded px-3 py-1.5">
-          <Text class="text-sm">Compress</Text>
+          <Text class="text-sm">{tr("chat.compress")}</Text>
         </MenuItem>
         <MenuItem onSelect={refresh} class="rounded px-3 py-1.5">
-          <Text class="text-sm">Refresh</Text>
+          <Text class="text-sm">{tr("chat.refresh")}</Text>
         </MenuItem>
       </Menu>
     </View>
@@ -111,7 +104,7 @@ export function Transcript() {
       <If when={loadingSession()}>
         <View class="flex-col items-center justify-center gap-3 py-16">
           <Spinner />
-          <Text class="text-xs text-muted-foreground">Loading session…</Text>
+          <Text class="text-xs text-muted-foreground">{tr("chat.loading")}</Text>
         </View>
       </If>
 
@@ -119,12 +112,9 @@ export function Transcript() {
         <If when={summary() !== null}>
           <View class="rounded-lg border border-border bg-muted px-4 py-3 gap-1">
             <Text class="text-xs font-medium text-muted-foreground">
-              History compacted into a summary through message #
-              {summary()?.upto_message_id}
+              {tr("chat.summary", { id: summary()?.upto_message_id })}
             </Text>
-            <Text class="text-xs text-muted-foreground">
-              {preview(summary()?.text ?? "", 500)}
-            </Text>
+            <Text class="text-xs text-muted-foreground">{preview(summary()?.text ?? "", 500)}</Text>
           </View>
         </If>
 
@@ -139,9 +129,7 @@ export function Transcript() {
         <Each of={commandLog()} key="index">
           {(entry) => (
             <View class="rounded-lg border border-border bg-muted px-4 py-3">
-              <Text class="text-xs font-mono text-muted-foreground">
-                {entry()}
-              </Text>
+              <Text class="text-xs font-mono text-muted-foreground">{entry()}</Text>
             </View>
           )}
         </Each>
@@ -156,26 +144,23 @@ export function Transcript() {
 
 function EmptyState() {
   const suggestions = [
-    "List the files in this project",
-    "Summarize what this repository does",
-    "Run the tests and fix any failures",
-    "Remember that I build with MSVC on Windows",
+    "chat.suggestion1",
+    "chat.suggestion2",
+    "chat.suggestion3",
+    "chat.suggestion4",
   ];
   return (
     <View class="flex-col gap-3 items-center py-10">
-      <Text class="text-lg font-semibold">What should we build?</Text>
-      <Text class="text-sm text-muted-foreground">
-        The agent can run commands, read and write files, and curate its own
-        skills.
-      </Text>
+      <Text class="text-lg font-semibold">{tr("chat.emptyTitle")}</Text>
+      <Text class="text-sm text-muted-foreground">{tr("chat.emptyBody")}</Text>
       <View class="flex-col gap-2" style={{ width: 420 }}>
         <Each of={suggestions} key="index">
           {(suggestion) => (
             <View
               class="rounded-lg border border-border bg-card px-3 py-2"
-              onPress={() => draft.set(suggestion())}
+              onPress={() => draft.set(tr(suggestion()))}
             >
-              <Text class="text-sm">{suggestion()}</Text>
+              <Text class="text-sm">{tr(suggestion())}</Text>
             </View>
           )}
         </Each>
@@ -200,19 +185,14 @@ function MessageRow(props: { message: UiMessage }) {
 
   if (message.role === "assistant") {
     return (
-      <View
-        class="flex-col gap-1"
-        style={{ alignSelf: "flex-start", maxWidth: "86%" }}
-      >
+      <View class="flex-col gap-1" style={{ alignSelf: "flex-start", maxWidth: "86%" }}>
         <View class="rounded-2xl border border-border bg-card px-4 py-3">
           <Text class="text-sm" style={{ lineHeight: 21 }}>
             {message.content}
           </Text>
         </View>
         <If when={message.meta !== undefined}>
-          <Text class="text-xs text-muted-foreground">
-            {message.meta ?? ""}
-          </Text>
+          <Text class="text-xs text-muted-foreground">{message.meta ?? ""}</Text>
         </If>
       </View>
     );
@@ -223,16 +203,14 @@ function MessageRow(props: { message: UiMessage }) {
       <View class="rounded-lg border border-border bg-muted px-3 py-2 gap-1">
         <View class="flex-row items-center gap-2">
           <Text class="text-xs font-mono text-muted-foreground">
-            tool · {message.toolName ?? "?"}
+            {tr("chat.tool")} · {message.toolName ?? "?"}
           </Text>
           <If when={message.error === true}>
-            <Text class="text-xs text-red-500">failed</Text>
+            <Text class="text-xs text-red-500">{tr("chat.failed")}</Text>
           </If>
         </View>
         <If when={message.content.trim().length > 0}>
-          <Text class="text-xs font-mono text-muted-foreground">
-            {preview(message.content)}
-          </Text>
+          <Text class="text-xs font-mono text-muted-foreground">{preview(message.content)}</Text>
         </If>
       </View>
     );
@@ -253,21 +231,17 @@ function LiveTurn() {
   return (
     <View class="rounded-xl border border-border bg-card px-4 py-3 gap-2">
       <View class="flex-row items-center gap-2">
-        <View
-          class="rounded-full bg-amber-500"
-          style={{ width: 8, height: 8 }}
-        />
+        <View class="rounded-full bg-amber-500" style={{ width: 8, height: 8 }} />
         <Text class="text-xs font-medium">
-          {progress()?.round ? "round " + progress()!.round : "thinking…"}
+          {progress()?.round ? tr("chat.round", { n: progress()!.round }) : tr("chat.thinking")}
         </Text>
         <Text class="text-xs text-muted-foreground">
           {progress()
-            ? compact(progress()!.ctx_chars) +
-              " ctx · " +
-              (progress()!.prompt_tokens ?? "est") +
-              " tok in · " +
-              compact(progress()!.total_completion_tokens) +
-              " out"
+            ? tr("chat.turnStats", {
+                ctx: compact(progress()!.ctx_chars),
+                tokens: progress()!.prompt_tokens ?? "est",
+                completion: compact(progress()!.total_completion_tokens),
+              })
             : ""}
         </Text>
       </View>
@@ -286,9 +260,7 @@ function ToolCard(props: { tool: ToolActivity }) {
     <View class="rounded-lg border border-border px-3 py-2 gap-1">
       <View class="flex-row items-center gap-2">
         <Text class="text-xs font-mono">{props.tool.name}</Text>
-        <Text class="text-xs text-muted-foreground truncate">
-          {props.tool.args}
-        </Text>
+        <Text class="text-xs text-muted-foreground truncate">{props.tool.args}</Text>
       </View>
       <If when={props.tool.result !== null}>
         <Text
@@ -327,7 +299,7 @@ export function Composer() {
           <Input
             multiline
             value={draft()}
-            placeholder="Ask vola… or type /help  (Enter sends, Shift+Enter adds a line)"
+            placeholder={tr("chat.placeholder")}
             submitBehavior="submit"
             onChange={(event) => draft.set(event.value)}
             onSubmit={() => sendChat()}
@@ -336,10 +308,10 @@ export function Composer() {
           />
         </View>
         {busy() ? (
-          <PressButton label="Stop" danger onPress={cancelTurn} />
+          <PressButton label={tr("chat.stop")} danger onPress={cancelTurn} />
         ) : (
           <PressButton
-            label="Send"
+            label={tr("chat.send")}
             primary
             disabled={draft().trim().length === 0}
             onPress={sendChat}

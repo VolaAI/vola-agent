@@ -3,6 +3,7 @@
 
 import { Text, View, token } from "nsh";
 
+import { tr } from "../i18n";
 import {
   activeTitle,
   connection,
@@ -24,7 +25,7 @@ export function StatusBar() {
       <View
         class="rounded items-center justify-center"
         style={{ width: 22, height: 20 }}
-        accessibilityLabel={sidebarVisible() ? "Hide sidebar" : "Show sidebar"}
+        accessibilityLabel={sidebarVisible() ? tr("status.hideSidebar") : tr("status.showSidebar")}
         classList={{ "bg-sidebar-accent": !sidebarVisible() }}
         hoverStyle={{ backgroundColor: token("sidebar-accent") }}
         activeStyle={{ opacity: 0.8 }}
@@ -44,7 +45,9 @@ export function StatusBar() {
       <Text class="text-xs text-muted-foreground">·</Text>
       <Text class="text-xs text-muted-foreground truncate">{model()}</Text>
       <Text class="text-xs text-muted-foreground">·</Text>
-      <Text class="text-xs text-muted-foreground">ctx {contextPercent()}%</Text>
+      <Text class="text-xs text-muted-foreground">
+        {tr("status.ctx")} {contextPercent()}%
+      </Text>
 
       <View class="flex-1" style={{ minWidth: 0 }} />
 
@@ -52,11 +55,17 @@ export function StatusBar() {
         {activeTitle()}
       </Text>
       <Text class="text-xs text-muted-foreground">·</Text>
-      <Text class="text-xs text-muted-foreground">{messages().length} msg</Text>
+      <Text class="text-xs text-muted-foreground">
+        {messages().length} {tr("status.msg")}
+      </Text>
       <Text class="text-xs text-muted-foreground">·</Text>
-      <Text class="text-xs text-muted-foreground">{tools().length} tools</Text>
+      <Text class="text-xs text-muted-foreground">
+        {tools().length} {tr("status.tools")}
+      </Text>
       <If when={serverVersion() !== ""}>
-        <Text class="text-xs text-muted-foreground">· core {serverVersion()}</Text>
+        <Text class="text-xs text-muted-foreground">
+          · {tr("status.core")} {serverVersion()}
+        </Text>
       </If>
     </View>
   );
@@ -65,13 +74,13 @@ export function StatusBar() {
 function statusLabel(): string {
   switch (connection()) {
     case "open":
-      return "connected";
+      return tr("status.connected");
     case "closed":
-      return "disconnected";
+      return tr("status.disconnected");
     case "error":
-      return "error";
+      return tr("status.error");
     default:
-      return "connecting";
+      return tr("status.connecting");
   }
 }
 

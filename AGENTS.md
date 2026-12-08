@@ -46,6 +46,8 @@ vola-gui/                 native GUI: an nsh (Native Shell) project, not a Cargo
 vola-gui/App.tsx          mount point (`mount` + `Window`)
 vola-gui/src/protocol.ts  wire types mirroring vola-core/src/protocol.rs
 vola-gui/src/store.ts     signals, WebSocket client, actions
+vola-gui/src/appearance.ts  theme color palettes, color scheme, stored preferences
+vola-gui/src/i18n.ts      runtime translations and the language choice
 vola-gui/src/ui/          screens and components (index, title-bar, screens, shell,
                           sidebar, status-bar, chat, settings, editors, dialogs,
                           primitives)
