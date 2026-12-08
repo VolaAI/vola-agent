@@ -47,7 +47,8 @@ vola-gui/App.tsx          mount point (`mount` + `Window`)
 vola-gui/src/protocol.ts  wire types mirroring vola-core/src/protocol.rs
 vola-gui/src/store.ts     signals, WebSocket client, actions
 vola-gui/src/ui/          screens and components (index, title-bar, screens, shell,
-                          sidebar, chat, settings, editors, dialogs, primitives)
+                          sidebar, status-bar, chat, settings, editors, dialogs,
+                          primitives)
 vola-gui/ext/vola-gui-native/  Rust nshm crate: `CoreServer` launches `vola-agent serve`
 agent/SYSTEM.md           default system prompt
 agent/MEMORY.md           default compaction prompt (formerly PROMPT_INIT.md)

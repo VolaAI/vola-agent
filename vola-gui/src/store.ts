@@ -18,8 +18,7 @@ import type {
   TurnReport,
 } from "./protocol";
 
-export type ConnectionState =
-  "idle" | "connecting" | "open" | "closed" | "error";
+export type ConnectionState = "idle" | "connecting" | "open" | "closed" | "error";
 
 export interface UiMessage {
   key: string;
@@ -82,6 +81,17 @@ export const commandLog = signal<string[]>([]);
 /** A session's history is on its way: the transcript shows a spinner. */
 export const loadingSession = signal(false);
 
+// ---------- layout ----------
+
+/** The session sidebar shows; the status bar's left button toggles it. */
+export const sidebarVisible = signal(true);
+/** The sidebar's width, dragged on the divider and kept across show/hide. */
+export const sidebarWidth = signal(256);
+
+export function toggleSidebar() {
+  sidebarVisible.update((visible) => !visible);
+}
+
 // ---------- settings ----------
 
 export type SettingsTab = "skills" | "notes" | "tools" | "settings";
@@ -141,9 +151,7 @@ export const filteredSkills = computed(() => {
   const query = skillQuery().trim().toLowerCase();
   if (!query) return skills();
   return skills().filter((skill) =>
-    (skill.name + " " + skill.description + " " + skill.tags)
-      .toLowerCase()
-      .includes(query),
+    (skill.name + " " + skill.description + " " + skill.tags).toLowerCase().includes(query),
   );
 });
 
@@ -218,9 +226,7 @@ export function connect(endpoint?: string) {
   };
   ws.onerror = () => {
     if (socket !== ws) return;
-    lastError.set(
-      "cannot reach " + url() + " — is `vola-agent serve` running?",
-    );
+    lastError.set("cannot reach " + url() + " — is `vola-agent serve` running?");
     connection.set("error");
   };
   ws.onclose = () => {
@@ -285,9 +291,7 @@ function handle(raw: string) {
       const data = message.data;
       summary.set(data.summary);
       messages.set(
-        data.messages
-          .map(toUiMessage)
-          .filter((item): item is UiMessage => item !== null),
+        data.messages.map(toUiMessage).filter((item): item is UiMessage => item !== null),
       );
       loadingSession.set(false);
       break;
@@ -451,10 +455,7 @@ function handle(raw: string) {
         if (!current) return current;
         let index = -1;
         for (let i = current.tools.length - 1; i >= 0; i--) {
-          if (
-            current.tools[i].name === message.data.name &&
-            current.tools[i].result === null
-          ) {
+          if (current.tools[i].name === message.data.name && current.tools[i].result === null) {
             index = i;
             break;
           }
@@ -483,9 +484,7 @@ function handle(raw: string) {
     case "notice":
       showToast(message.data.text);
       turn.update((current) =>
-        current
-          ? { ...current, notices: current.notices.concat([message.data.text]) }
-          : current,
+        current ? { ...current, notices: current.notices.concat([message.data.text]) } : current,
       );
       break;
     case "turn_done":
@@ -563,9 +562,7 @@ function finishTurn(report: TurnReport) {
 }
 
 function reportMeta(report: TurnReport): string {
-  const speed = report.tokens_per_sec
-    ? " · " + report.tokens_per_sec.toFixed(1) + " tok/s"
-    : "";
+  const speed = report.tokens_per_sec ? " · " + report.tokens_per_sec.toFixed(1) + " tok/s" : "";
   const compacted = report.compressed ? " · compacted" : "";
   return (
     report.rounds +
@@ -588,9 +585,7 @@ function toUiMessage(message: StoredMessage): UiMessage | null {
     return null;
   }
   const role: UiMessage["role"] =
-    message.role === "user" ||
-    message.role === "assistant" ||
-    message.role === "tool"
+    message.role === "user" || message.role === "assistant" || message.role === "tool"
       ? message.role
       : "system";
   return {
@@ -613,9 +608,7 @@ export function sendChat() {
     return;
   }
   commandLog.set([]);
-  messages.update((list) =>
-    list.concat([{ key: nextKey("user"), role: "user", content: text }]),
-  );
+  messages.update((list) => list.concat([{ key: nextKey("user"), role: "user", content: text }]));
   turn.set({ running: true, progress: null, tools: [], notices: [] });
   send({ type: "chat", text });
 }
@@ -647,8 +640,7 @@ function longestCommonPrefix(values: string[]): string {
 export async function deleteSession(id: number) {
   const { action } = await AlertDialog.show({
     title: "Delete this session?",
-    description:
-      "Its messages and summaries are removed. This cannot be undone.",
+    description: "Its messages and summaries are removed. This cannot be undone.",
     actions: [
       { label: "Cancel", role: "cancel", id: "cancel" },
       { label: "Delete", role: "destructive", id: "delete" },
@@ -761,9 +753,7 @@ export function newSkill() {
   });
 }
 
-export function updateSkillDraft(
-  patch: Partial<Omit<SkillDraft, "original">>,
-) {
+export function updateSkillDraft(patch: Partial<Omit<SkillDraft, "original">>) {
   skillDraft.update((current) => (current ? { ...current, ...patch } : current));
 }
 
@@ -879,7 +869,5 @@ export function compact(value: number): string {
 
 export function preview(text: string, limit = 1200): string {
   if (text.length <= limit) return text;
-  return (
-    text.slice(0, limit) + "\n… (" + (text.length - limit) + " more characters)"
-  );
+  return text.slice(0, limit) + "\n… (" + (text.length - limit) + " more characters)";
 }

@@ -30,8 +30,9 @@ src/ui/                      screens and components:
   index.tsx                  the root `App` (title bar + screens)
   title-bar.tsx              frameless title bar and window controls
   screens.tsx                connecting and connection screens
-  shell.tsx                  the chat shell
+  shell.tsx                  the chat shell (resizable sidebar, chat, status bar)
   sidebar.tsx                session list and settings gear
+  status-bar.tsx             the bottom status bar and its sidebar toggle
   chat.tsx                   header, transcript and composer
   settings.tsx               settings modal and its tabs
   editors.tsx                skill and note editor dialogs
@@ -45,6 +46,9 @@ nsh.json                     app metadata, theme, the path dependency on ext/
 
 - Frameless window with a custom title bar: drag it to move the window, double-click to
   maximize, and use the top-right icons to minimize, maximize/restore and close.
+- A draggable divider resizes the session sidebar (180–480 px), and the status bar's
+  bottom-left button hides or shows it. The bar also shows the connection state, model,
+  context usage, the active session and the session/tool counts.
 - Chat with streamed turn progress: rounds, context size, prompt/output tokens.
 - Live tool cards (`tool_call` / `tool_result`), notices and stop/cancel.
 - Sessions: new, resume (with a spinner while the history loads), message history and

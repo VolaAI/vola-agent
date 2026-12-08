@@ -11,6 +11,7 @@ export function RenameDialog() {
   return (
     <Dialog
       open={renameTarget() !== null}
+      animation="fade"
       onOpen={() => input?.focus()}
       onOpenChange={(event) => {
         if (!event.open) closeRename();

@@ -2,10 +2,7 @@
 
 import { Scroll, Text, View, createMotion, token } from "nsh";
 import { Menu, MenuItem, MenuSeparator } from "nsh/base";
-import {
-  Menu as DesktopMenu,
-  type MenuItem as DesktopMenuItem,
-} from "nsh/desktop";
+import { Menu as DesktopMenu, type MenuItem as DesktopMenuItem } from "nsh/desktop";
 
 import type { SessionRow } from "../protocol";
 import {
@@ -23,7 +20,11 @@ import { PressButton } from "./primitives";
 
 export function Sidebar() {
   return (
-    <View class="w-64 border-r border-sidebar-border bg-sidebar p-3 gap-3">
+    <View
+      class="flex-1 flex-col gap-3 bg-sidebar p-3"
+      style={{ minWidth: 0, minHeight: 0 }}
+      testID="sidebar"
+    >
       <PressButton label="+ New chat" primary onPress={newSession} />
 
       <View class="flex-row items-center justify-between px-1">
@@ -31,18 +32,12 @@ export function Sidebar() {
         <Text class="text-xs text-muted-foreground">{sessions().length}</Text>
       </View>
 
-      <Scroll
-        class="flex-1"
-        contentClass="flex-col gap-1"
-        style={{ minHeight: 0 }}
-      >
+      <Scroll class="flex-1" contentClass="flex-col gap-1" style={{ minHeight: 0 }}>
         <Each of={sessions()} key={(session) => session.id}>
           {(session) => <SessionItem session={session} />}
         </Each>
         <If when={sessions().length === 0}>
-          <Text class="text-xs text-muted-foreground px-2 py-1">
-            No sessions yet.
-          </Text>
+          <Text class="text-xs text-muted-foreground px-2 py-1">No sessions yet.</Text>
         </If>
       </Scroll>
 
@@ -128,15 +123,10 @@ function SessionItem(props: { session: () => SessionRow }) {
           onSelect={() => pinSession(session().id, !session().pinned)}
           class="rounded px-3 py-1.5"
         >
-          <Text class="text-sm">
-            {session().pinned ? "Unpin" : "Pin to top"}
-          </Text>
+          <Text class="text-sm">{session().pinned ? "Unpin" : "Pin to top"}</Text>
         </MenuItem>
         <MenuSeparator class="my-1 h-px bg-border" />
-        <MenuItem
-          onSelect={() => deleteSession(session().id)}
-          class="rounded px-3 py-1.5"
-        >
+        <MenuItem onSelect={() => deleteSession(session().id)} class="rounded px-3 py-1.5">
           <Text class="text-sm text-red-500">Delete</Text>
         </MenuItem>
       </Menu>
