@@ -95,6 +95,7 @@ export const ko: Record<TranslationKey, string> = {
   "sidebar.untitled": "제목 없음",
   "sidebar.msg": "개",
   "sidebar.rename": "이름 변경",
+  "sidebar.reorder": "끌어서 순서 변경",
   "sidebar.pin": "맨 위로 고정",
   "sidebar.unpin": "고정 해제",
 

@@ -24,6 +24,10 @@ pub enum ClientMessage {
         #[serde(default)]
         limit: Option<i64>,
     },
+    /// Put the sessions in this order (their ids, pinned ones first).
+    ReorderSessions {
+        ids: Vec<i64>,
+    },
     Messages {
         session_id: i64,
     },

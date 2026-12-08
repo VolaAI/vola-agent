@@ -5,6 +5,7 @@
 export type ClientMessage =
   | { type: "status" }
   | { type: "sessions"; limit?: number }
+  | { type: "reorder_sessions"; ids: number[] }
   | { type: "messages"; session_id: number }
   | { type: "new_session" }
   | { type: "resume"; session_id: number }

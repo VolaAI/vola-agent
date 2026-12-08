@@ -96,6 +96,7 @@ export const en = {
   "sidebar.untitled": "Untitled",
   "sidebar.msg": "msg",
   "sidebar.rename": "Rename",
+  "sidebar.reorder": "Drag to reorder",
   "sidebar.pin": "Pin to top",
   "sidebar.unpin": "Unpin",
 

@@ -96,6 +96,7 @@ export const ja: Record<TranslationKey, string> = {
   "sidebar.untitled": "無題",
   "sidebar.msg": "件",
   "sidebar.rename": "名前を変更",
+  "sidebar.reorder": "ドラッグして並べ替え",
   "sidebar.pin": "先頭に固定",
   "sidebar.unpin": "固定を解除",
 

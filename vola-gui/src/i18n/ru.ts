@@ -96,6 +96,7 @@ export const ru: Record<TranslationKey, string> = {
   "sidebar.untitled": "Без названия",
   "sidebar.msg": "сообщ.",
   "sidebar.rename": "Переименовать",
+  "sidebar.reorder": "Перетащите для сортировки",
   "sidebar.pin": "Закрепить сверху",
   "sidebar.unpin": "Открепить",
 

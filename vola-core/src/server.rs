@@ -267,6 +267,11 @@ fn handle_request(state: &mut ConnState, request: ClientMessage) -> Result<Vec<S
             let sessions = with_store(state, |store| store.sessions(limit))?;
             Ok(vec![ServerMessage::Sessions { sessions }])
         }
+        ClientMessage::ReorderSessions { ids } => {
+            with_store(state, |store| store.set_session_order(&ids))?;
+            let sessions = with_store(state, |store| store.sessions(50))?;
+            Ok(vec![ServerMessage::Sessions { sessions }])
+        }
         ClientMessage::Messages { session_id } => {
             let (messages, summary) = with_store(state, |store| {
                 let summary = store.latest_summary(session_id)?;

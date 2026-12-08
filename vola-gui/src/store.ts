@@ -687,6 +687,18 @@ export function pinSession(id: number, pinned: boolean) {
   send({ type: "pin_session", session_id: id, pinned });
 }
 
+/** Applies the user's drag order at once, then tells the core to keep it. */
+export function reorderSessions(ids: number[]) {
+  const current = sessions();
+  if (ids.length !== current.length) return;
+  const byId = new Map(current.map((session) => [session.id, session]));
+  const ordered = ids
+    .map((id) => byId.get(id))
+    .filter((session): session is SessionRow => session !== undefined);
+  if (ordered.length === current.length) sessions.set(ordered);
+  send({ type: "reorder_sessions", ids });
+}
+
 export function cancelTurn() {
   send({ type: "cancel" });
 }

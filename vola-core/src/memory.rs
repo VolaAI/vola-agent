@@ -129,6 +129,8 @@ impl MemoryStore {
         self.ensure_column("messages", "tool_call_id", "TEXT")?;
         // Older databases predate pinning sessions.
         self.ensure_column("sessions", "pinned", "INTEGER NOT NULL DEFAULT 0")?;
+        // Older databases predate the user's manual session order.
+        self.ensure_column("sessions", "sort_order", "INTEGER NOT NULL DEFAULT 0")?;
         Ok(())
     }
 
@@ -153,7 +155,9 @@ impl MemoryStore {
     pub fn new_session(&mut self, title: &str, model: &str) -> Result<i64> {
         let now = now_secs();
         self.conn.execute(
-            "INSERT INTO sessions(title, model, created_at, updated_at) VALUES(?1, ?2, ?3, ?3)",
+            "INSERT INTO sessions(title, model, created_at, updated_at, sort_order)
+             VALUES(?1, ?2, ?3, ?3,
+                    (SELECT COALESCE(MIN(sort_order), 0) - 1 FROM sessions WHERE pinned = 0))",
             params![title, model, now],
         )?;
         Ok(self.conn.last_insert_rowid())
@@ -163,7 +167,9 @@ impl MemoryStore {
         let mut stmt = self.conn.prepare(
             "SELECT s.id, s.title, s.model, s.updated_at, s.pinned,
                     (SELECT COUNT(*) FROM messages m WHERE m.session_id = s.id)
-             FROM sessions s ORDER BY s.pinned DESC, s.updated_at DESC LIMIT ?1",
+             FROM sessions s
+             ORDER BY s.pinned DESC, s.sort_order ASC, s.updated_at DESC
+             LIMIT ?1",
         )?;
         let rows = stmt
             .query_map(params![limit], |r| {
@@ -208,12 +214,36 @@ impl MemoryStore {
         )? > 0)
     }
 
-    /// Pin or unpin a session so it sorts to the top; `false` when no session has that id.
+    /// Put the sessions in `ids`' order (the pinned group first). Ids that are
+    /// not sessions are ignored.
+    pub fn set_session_order(&mut self, ids: &[i64]) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        for (index, id) in ids.iter().enumerate() {
+            tx.execute(
+                "UPDATE sessions SET sort_order = ?2 WHERE id = ?1",
+                params![id, index as i64],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Pin or unpin a session. Pinning puts it at the top of the pinned group.
+    /// `false` when no session has that id.
     pub fn set_session_pinned(&mut self, id: i64, pinned: bool) -> Result<bool> {
-        Ok(self.conn.execute(
-            "UPDATE sessions SET pinned = ?2 WHERE id = ?1",
-            params![id, pinned as i64],
-        )? > 0)
+        let changed = if pinned {
+            self.conn.execute(
+                "UPDATE sessions SET pinned = 1,
+                     sort_order = (SELECT COALESCE(MIN(sort_order), 0) - 1
+                                   FROM sessions WHERE pinned = 1)
+                 WHERE id = ?1",
+                params![id],
+            )?
+        } else {
+            self.conn
+                .execute("UPDATE sessions SET pinned = 0 WHERE id = ?1", params![id])?
+        };
+        Ok(changed > 0)
     }
 
     pub fn touch_session(&mut self, id: i64) -> Result<()> {
@@ -610,6 +640,35 @@ mod tests {
         assert!(!updated[0].pinned);
         assert!(store.pinned_notes(5).unwrap().is_empty());
         assert!(!store.update_note(999, "nope", false).unwrap());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn sessions_take_the_user_order() {
+        let (mut store, path) = temp_db();
+        let a = store.new_session("a", "m").unwrap();
+        let b = store.new_session("b", "m").unwrap();
+        let c = store.new_session("c", "m").unwrap();
+
+        store.set_session_order(&[a, c, b]).unwrap();
+        let ids: Vec<i64> = store
+            .sessions(10)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(ids, vec![a, c, b]);
+
+        // Pinned sessions still came first whatever the manual order.
+        store.set_session_pinned(b, true).unwrap();
+        store.set_session_order(&[a, c, b]).unwrap();
+        let ids: Vec<i64> = store
+            .sessions(10)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(ids, vec![b, a, c]);
         let _ = std::fs::remove_file(path);
     }
 

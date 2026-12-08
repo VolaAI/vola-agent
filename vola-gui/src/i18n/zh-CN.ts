@@ -95,6 +95,7 @@ export const zhCN: Record<TranslationKey, string> = {
   "sidebar.untitled": "未命名",
   "sidebar.msg": "条消息",
   "sidebar.rename": "重命名",
+  "sidebar.reorder": "拖动以排序",
   "sidebar.pin": "置顶",
   "sidebar.unpin": "取消置顶",
 

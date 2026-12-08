@@ -97,6 +97,7 @@ export const es: Record<TranslationKey, string> = {
   "sidebar.untitled": "Sin título",
   "sidebar.msg": "msg",
   "sidebar.rename": "Renombrar",
+  "sidebar.reorder": "Arrastra para reordenar",
   "sidebar.pin": "Fijar arriba",
   "sidebar.unpin": "Quitar fijación",
 
