@@ -6,6 +6,7 @@ import { CoreServer } from "vola-gui-native";
 
 import { connect, connection, coreStatus, disconnect, lastError, url } from "../store";
 import { tr } from "../i18n";
+import { networkProxy } from "../settings";
 import { PressButton, Spinner } from "./primitives";
 
 const core = new CoreServer();
@@ -28,7 +29,7 @@ export function ConnectingScreen() {
 export function ConnectScreen() {
   const startCore = () => {
     const address = url().replace(/^wss?:\/\//, "");
-    coreStatus.set(core.start("", address));
+    coreStatus.set(core.start("", address, networkProxy()));
     setTimeout(() => connect(), 1200);
   };
   return (

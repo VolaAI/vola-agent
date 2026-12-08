@@ -61,17 +61,20 @@ nsh.json                     app metadata, theme, the path dependency on ext/
   compaction summaries. Rename, pin and delete from each session's "⋯" menu or its
   right-click context menu; rows fade in and highlight smoothly.
 - Model switching and model listing, with provider errors reported inline.
-- Settings modal: the gear at the bottom of the sidebar opens a modal whose left rail
-  groups **Agents** (skills, notes, tools), **LLM** (the model, core paths and stats) and
-  **Appearance**. Skills and notes open in their own secondary editor dialogs; saves and
-  deletes ask for confirmation first. Skills can be created, edited (description, tags and
-  Markdown body) and deleted; notes can be added, edited and deleted. The chat header's ⋯
-  menu holds Compress and Refresh.
+- Settings modal: the gear at the bottom of the sidebar opens a modal whose left rail is
+  ordered **Appearance**, **Agents** (skills, notes, tools), **LLM** (the model, core paths
+  and stats), **Network** (the proxy server) and **About** (the app and core versions). A
+  search field at the top of the rail filters the settings by name ("proxy", "theme",
+  "model", …) and jumps to the matching panel. Skills and notes open in their own secondary
+  editor dialogs; saves and deletes ask for confirmation first. Skills can be created, edited
+  (description, tags and Markdown body) and deleted; notes can be added, edited and deleted.
+  The chat header's ⋯ menu holds Compress and Refresh.
 - Appearance: the color scheme follows the system by default and can be forced light or
   dark. One theme color drives both appearances: pick a preset, or open the custom RGB
   picker for any color (the dark appearance derives its own shade). The interface language
   is a dropdown of eight languages (English, 简体中文, 日本語, 한국어, Français, Deutsch,
-  Español, Русский) or the system's language. Choices are kept in `settings.json`.
+  Español, Русский) or the system's language. The proxy server the GUI starts the core with
+  is set under Network. Choices are kept in `settings.json`.
 - Staying in the notification area: a checkbox in Appearance (on by default) keeps the app
   running when the window is closed, with a tray icon that shows the window again or quits;
   unticked, closing the window quits.

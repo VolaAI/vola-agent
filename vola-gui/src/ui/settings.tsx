@@ -1,7 +1,7 @@
 // The settings modal and its tabs: agents (skills, notes, tools), the LLM
 // configuration, and appearance (theme colors and language).
 
-import { Scroll, Text, View, createMotion, signal, token } from "nsh";
+import { Scroll, Text, View, appInfo, createMotion, effect, signal, token } from "nsh";
 import {
   ColorArea,
   ColorField,
@@ -20,8 +20,10 @@ import type { NoteRow } from "../protocol";
 import {
   appearanceMode,
   localeChoice,
+  networkProxy,
   setAppearanceMode,
   setLocaleChoice,
+  setNetworkProxy,
   setStayInTray,
   setThemeColor,
   stayInTray,
@@ -54,6 +56,7 @@ import {
   setModel,
   settingsOpen,
   settingsTab,
+  serverVersion,
   skillDraft,
   skillQuery,
   stats,
@@ -63,43 +66,158 @@ import {
 } from "../store";
 import { PressButton } from "./primitives";
 
+const settingsSearch = signal("");
+
+interface SettingsEntry {
+  tab: SettingsTab;
+  label: TranslationKey;
+  keywords: string[];
+}
+
+interface SettingsGroup {
+  section: TranslationKey;
+  entries: SettingsEntry[];
+}
+
+// The rail's order: appearance, the agent's libraries, the LLM settings, the
+// network and the app's information.
+const SETTINGS_GROUPS: SettingsGroup[] = [
+  {
+    section: "nav.appearance",
+    entries: [
+      {
+        tab: "appearance",
+        label: "tab.appearance",
+        keywords: [
+          "appearance",
+          "theme",
+          "color",
+          "colors",
+          "rgb",
+          "language",
+          "dark",
+          "light",
+          "tray",
+        ],
+      },
+    ],
+  },
+  {
+    section: "nav.agents",
+    entries: [
+      { tab: "skills", label: "tab.skills", keywords: ["skills", "agent"] },
+      {
+        tab: "notes",
+        label: "tab.notes",
+        keywords: ["notes", "memory", "memories"],
+      },
+      { tab: "tools", label: "tab.tools", keywords: ["tools", "tool"] },
+    ],
+  },
+  {
+    section: "nav.llm",
+    entries: [
+      {
+        tab: "settings",
+        label: "tab.settings",
+        keywords: ["llm", "model", "models", "provider", "core", "stats"],
+      },
+    ],
+  },
+  {
+    section: "nav.network",
+    entries: [
+      {
+        tab: "network",
+        label: "tab.network",
+        keywords: ["network", "proxy", "http", "https"],
+      },
+    ],
+  },
+  {
+    section: "nav.about",
+    entries: [
+      {
+        tab: "about",
+        label: "tab.about",
+        keywords: ["about", "version", "build", "id"],
+      },
+    ],
+  },
+];
+
+function matchesSettings(entry: SettingsEntry, query: string): boolean {
+  if (!query) return true;
+  const label = tr(entry.label).toLowerCase();
+  return label.includes(query) || entry.keywords.some((keyword) => keyword.includes(query));
+}
+
+function visibleSettingsGroups(): SettingsGroup[] {
+  const query = settingsSearch().trim().toLowerCase();
+  if (!query) return SETTINGS_GROUPS;
+  return SETTINGS_GROUPS.map((group) => ({
+    section: group.section,
+    entries: group.entries.filter((entry) => matchesSettings(entry, query)),
+  })).filter((group) => group.entries.length > 0);
+}
+
 export function SettingsDialog() {
   return (
     <Dialog
       open={settingsOpen()}
       animation="fade"
       onOpenChange={(event) => {
-        if (!event.open) {
-          customColorOpen.set(false);
-          closeSettings();
+        if (event.open) {
+          settingsSearch.set("");
+          return;
         }
+        customColorOpen.set(false);
+        closeSettings();
       }}
       backdropClass="bg-black/40"
       class="m-auto overflow-hidden rounded-2xl border border-border bg-card"
       style={{ width: 760, height: 560 }}
     >
       <View class="flex-1 flex-row" style={{ minHeight: 0 }}>
-        <View class="w-48 flex-col gap-1 border-r border-border bg-sidebar p-3">
-          <Text class="text-xs font-medium text-muted-foreground px-2 pb-1">
-            {tr("nav.agents")}
-          </Text>
-          <SettingsNavButton label={tr("tab.skills")} tab="skills" />
-          <SettingsNavButton label={tr("tab.notes")} tab="notes" />
-          <SettingsNavButton label={tr("tab.tools")} tab="tools" />
-          <Text class="text-xs font-medium text-muted-foreground px-2 pt-3 pb-1">
-            {tr("nav.llm")}
-          </Text>
-          <SettingsNavButton label={tr("tab.settings")} tab="settings" />
-          <Text class="text-xs font-medium text-muted-foreground px-2 pt-3 pb-1">
-            {tr("nav.appearance")}
-          </Text>
-          <SettingsNavButton label={tr("tab.appearance")} tab="appearance" />
+        <View class="w-56 flex-col gap-2 border-r border-border bg-sidebar p-3">
+          <View class="flex-row items-center gap-1 rounded-md border border-border bg-background px-2">
+            <Text class="text-xs text-muted-foreground">⌕</Text>
+            <Input
+              value={settingsSearch()}
+              onChange={(event) => settingsSearch.set(event.value)}
+              placeholder={tr("settings.search")}
+              testID="settings-search"
+              class="flex-1 py-1 text-sm"
+            />
+          </View>
+          <Scroll class="flex-1" contentClass="flex-col gap-1" style={{ minHeight: 0 }}>
+            <Each of={visibleSettingsGroups()} key={(group) => group.section}>
+              {(group) => (
+                <View class="flex-col gap-1">
+                  <Text class="text-xs font-medium text-muted-foreground px-2 pt-3 pb-1">
+                    {tr(group().section)}
+                  </Text>
+                  <Each of={group().entries} key={(entry) => entry.tab}>
+                    {(entry) => <SettingsNavButton label={tr(entry().label)} tab={entry().tab} />}
+                  </Each>
+                </View>
+              )}
+            </Each>
+            <If when={visibleSettingsGroups().length === 0}>
+              <Text class="text-xs text-muted-foreground px-2 py-2">
+                {tr("settings.noMatches")}
+              </Text>
+            </If>
+          </Scroll>
         </View>
         <View class="flex-1 flex-col gap-3 p-4" style={{ minWidth: 0, minHeight: 0 }}>
           <View class="flex-row items-center justify-between">
             <Text class="text-sm font-semibold">{tabLabel()}</Text>
             <PressButton label={tr("common.close")} onPress={closeSettings} />
           </View>
+          <If when={settingsTab() === "appearance"}>
+            <AppearancePanel />
+          </If>
           <If when={settingsTab() === "skills"}>
             <SkillsPanel />
           </If>
@@ -112,8 +230,11 @@ export function SettingsDialog() {
           <If when={settingsTab() === "settings"}>
             <SettingsPanel />
           </If>
-          <If when={settingsTab() === "appearance"}>
-            <AppearancePanel />
+          <If when={settingsTab() === "network"}>
+            <NetworkPanel />
+          </If>
+          <If when={settingsTab() === "about"}>
+            <AboutPanel />
           </If>
         </View>
       </View>
@@ -330,6 +451,71 @@ function SettingsPanel() {
         <PressButton label={tr("settings.disconnect")} danger onPress={disconnect} />
       </View>
     </Scroll>
+  );
+}
+
+const proxyDraft = signal("");
+
+function NetworkPanel() {
+  effect(() => {
+    proxyDraft.set(networkProxy());
+  });
+  return (
+    <Scroll class="flex-1" contentClass="flex-col gap-3" style={{ minHeight: 0 }}>
+      <View class="flex-col gap-1">
+        <Text class="text-xs font-medium text-muted-foreground">{tr("network.proxy")}</Text>
+        <Input
+          value={proxyDraft()}
+          onChange={(event) => proxyDraft.set(event.value)}
+          onSubmit={() => setNetworkProxy(proxyDraft())}
+          placeholder={tr("network.proxyPlaceholder")}
+          testID="proxy-input"
+          class="rounded-md border border-border bg-background px-3 py-2 text-sm"
+        />
+        <Text class="text-xs text-muted-foreground">{tr("network.hint")}</Text>
+      </View>
+      <View class="flex-row gap-2">
+        <PressButton
+          label={tr("common.save")}
+          primary
+          onPress={() => setNetworkProxy(proxyDraft())}
+        />
+        <PressButton label={tr("common.cancel")} onPress={() => proxyDraft.set(networkProxy())} />
+      </View>
+    </Scroll>
+  );
+}
+
+function AboutPanel() {
+  const info = appInfo();
+  return (
+    <Scroll class="flex-1" contentClass="flex-col gap-3" style={{ minHeight: 0 }}>
+      <View class="flex-col gap-1">
+        <Text class="text-2xl font-semibold">Vola</Text>
+        <Text class="text-sm text-muted-foreground">{tr("about.tagline")}</Text>
+        <Text class="text-xs text-muted-foreground">
+          {info.development ? tr("about.development") : tr("about.release")}
+        </Text>
+      </View>
+      <View class="flex-col gap-1">
+        <AboutRow label={tr("about.version")} value={info.version ?? "—"} />
+        <AboutRow
+          label={tr("about.build")}
+          value={info.build === null ? "—" : String(info.build)}
+        />
+        <AboutRow label={tr("about.id")} value={info.id ?? "—"} />
+        <AboutRow label={tr("about.core")} value={serverVersion() === "" ? "—" : serverVersion()} />
+      </View>
+    </Scroll>
+  );
+}
+
+function AboutRow(props: { label: string; value: string }) {
+  return (
+    <View class="flex-row items-center justify-between border-b border-border py-1">
+      <Text class="text-xs text-muted-foreground">{props.label}</Text>
+      <Text class="text-xs font-mono">{props.value}</Text>
+    </View>
   );
 }
 

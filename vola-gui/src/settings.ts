@@ -20,6 +20,9 @@ export interface GuiSettings {
   };
   language: LocaleChoice;
   tray: boolean;
+  network: {
+    proxy: string;
+  };
 }
 
 interface SettingsPatch {
@@ -29,12 +32,16 @@ interface SettingsPatch {
   };
   language?: LocaleChoice;
   tray?: boolean;
+  network?: {
+    proxy?: string;
+  };
 }
 
 export const DEFAULT_SETTINGS: GuiSettings = {
   appearance: { mode: "system", color: DEFAULT_COLOR },
   language: "system",
   tray: true,
+  network: { proxy: "" },
 };
 
 // ---------- live state ----------
@@ -45,6 +52,8 @@ export const themeColor = signal(DEFAULT_COLOR);
 export const localeChoice = signal<LocaleChoice>("system");
 /** Keep running in the notification area when the window closes. */
 export const stayInTray = signal(true);
+/** The proxy the core is started with, e.g. `http://127.0.0.1:7890`. */
+export const networkProxy = signal("");
 
 // ---------- setters ----------
 
@@ -72,6 +81,11 @@ export function setStayInTray(enabled: boolean) {
   persist();
 }
 
+export function setNetworkProxy(proxy: string) {
+  networkProxy.set(proxy.trim());
+  persist();
+}
+
 // ---------- startup ----------
 
 /** Applies the saved settings; local storage first, then `settings.json` on
@@ -96,6 +110,7 @@ function applySettings(settings: GuiSettings) {
   localeChoice.set(settings.language);
   applyLocale(settings.language);
   stayInTray.set(settings.tray);
+  networkProxy.set(settings.network.proxy);
 }
 
 function currentSettings(): GuiSettings {
@@ -106,6 +121,7 @@ function currentSettings(): GuiSettings {
     },
     language: localeChoice(),
     tray: stayInTray(),
+    network: { proxy: networkProxy() },
   };
 }
 
@@ -232,6 +248,13 @@ function normalizeSettings(value: unknown): SettingsPatch {
   }
   if (isLocaleChoice(source.language)) result.language = source.language;
   if (typeof source.tray === "boolean") result.tray = source.tray;
+  const network = source.network;
+  if (network && typeof network === "object") {
+    const raw = network as Record<string, unknown>;
+    if (typeof raw.proxy === "string") {
+      result.network = { proxy: raw.proxy.trim() };
+    }
+  }
   return result;
 }
 
@@ -243,5 +266,8 @@ function mergeSettings(base: GuiSettings, patch: SettingsPatch): GuiSettings {
     },
     language: patch.language ?? base.language,
     tray: patch.tray ?? base.tray,
+    network: {
+      proxy: patch.network?.proxy ?? base.network.proxy,
+    },
   };
 }

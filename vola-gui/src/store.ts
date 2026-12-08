@@ -98,7 +98,14 @@ export function toggleSidebar() {
 
 // ---------- settings ----------
 
-export type SettingsTab = "skills" | "notes" | "tools" | "settings" | "appearance";
+export type SettingsTab =
+  | "skills"
+  | "notes"
+  | "tools"
+  | "settings"
+  | "appearance"
+  | "network"
+  | "about";
 export const settingsOpen = signal(false);
 export const settingsTab = signal<SettingsTab>("skills");
 

@@ -2,8 +2,11 @@
 {
   "appearance": {
     "mode": "system",
-    "color": "#e11d48"
+    "color": "#4f46e5"
   },
-  "language": "en",
-  "tray": true
+  "language": "zh-CN",
+  "tray": true,
+  "network": {
+    "proxy": ""
+  }
 }

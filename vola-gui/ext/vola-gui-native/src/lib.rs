@@ -29,8 +29,10 @@ impl CoreServer {
     ///
     /// `program` empty picks `VOLA_AGENT_BIN`, then `target/release/vola-agent`, then
     /// `target/debug/vola-agent`, then `vola-agent` from `PATH`. The child runs in the
-    /// repository root so `config.json` is found. The returned line is shown in the UI.
-    pub fn start(&mut self, program: String, addr: String) -> String {
+    /// repository root so `config.json` is found. A non-empty `proxy` is passed as the
+    /// child's `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`, with localhost kept direct.
+    /// The returned line is shown in the UI.
+    pub fn start(&mut self, program: String, addr: String, proxy: String) -> String {
         self.stop();
         let root = workspace_root();
         let program = resolve_program(&program, &root);
@@ -43,6 +45,14 @@ impl CoreServer {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
+        let proxy = proxy.trim();
+        if !proxy.is_empty() {
+            command
+                .env("HTTP_PROXY", proxy)
+                .env("HTTPS_PROXY", proxy)
+                .env("ALL_PROXY", proxy)
+                .env("NO_PROXY", "127.0.0.1,localhost");
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
