@@ -1,6 +1,6 @@
 # VOLA
 
-An Agent built on Rust. Small Smart and Powerful. which support the OpenAI-compatible Ollama, directly runs commands on this machine, reads and writes files, maintains its own skills, and stores sessions and long-term memory in SQLite.
+An Agent built on Rust. Small Smart and Powerful. Which support the OpenAI-compatible Ollama, directly runs commands on this machine, reads and writes files, maintains its own skills, and stores sessions and long-term memory in SQLite.
 
 The workspace has four parts:
 
