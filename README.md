@@ -1,6 +1,6 @@
-# vola-agent
+# VOLA
 
-An Agent written in Rust: it speaks the OpenAI-compatible `/v1/chat/completions` tools protocol (served locally by Ollama), actually runs commands on this machine, reads and writes files, maintains its own skills, and stores sessions and long-term memory in SQLite.
+An Agent built on Rust. Small Smart and Powerful. which support the OpenAI-compatible Ollama, directly runs commands on this machine, reads and writes files, maintains its own skills, and stores sessions and long-term memory in SQLite.
 
 The workspace has four parts:
 
