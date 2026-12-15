@@ -7,7 +7,7 @@ The workspace has four parts:
 - `vola-core` — the engine (LLM clients, SQLite memory, skills, tools) plus a WebSocket API.
 - `vola-tui` — the terminal front-end: argv parsing, subcommands, the interactive REPL, one-shot `ask`, `serve` and maintenance commands.
 - `vola-agent` — the thin binary that launches `vola-tui`.
-- `vola-gui` — a native desktop GUI: TSX rendered by [nsh](https://nsh.dev/), talking to `vola-core` over WebSocket.
+- `vola-gui` — a native desktop GUI powered by Rust, connection base on WebSocket.
 
 ## Quick start
 
